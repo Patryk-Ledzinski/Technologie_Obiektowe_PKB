@@ -1,0 +1,1 @@
+rootProject.name = "Technologie_Obiektowe_PKB"
