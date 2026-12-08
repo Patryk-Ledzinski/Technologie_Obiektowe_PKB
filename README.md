@@ -16,6 +16,25 @@ This project models travel agencies, their holiday offers, customers, contracts,
 optional services, charges, and payments. Hibernate maps the Java entities to the
 database tables shown above.
 
+## Overview, Stack & Architecture
+
+This project is built with **Java**, **Spring Boot** (4.2.0), **Spring Data JPA**, **Bean Validation**, **H2**, and **Gradle** (Kotlin DSL in `build.gradle.kts`), with runtime properties configured in `src/main/resources/application.properties`.
+
+### Key OOP and Persistence Mechanisms
+
+* Shared primary-key mapping via `@MappedSuperclass` (`BaseEntity`) to avoid a separate table for the base type.
+* Composite key modeled with an `@Embeddable` key class (`HolidayOfferingId`) for joining holidays and offered services.
+* Pricing rules represented with the `PricingType` enum (`PER_PERSON`, `PER_UNIT`).
+* Layered structure separating persistence (`*Repository`), business/application logic (`*Service`), startup seeding (`SampleDataConfiguration`), and application entry/console output (`PkbApplication`).
+
+### Application Services
+
+* `TravelAgencyService` — manages travel agency operations alongside `TravelAgencyRepository`.
+* `PersonService` — manages clients and participants alongside `PersonRepository`.
+* `HolidayService` — handles CRUD and lookups for `Holiday` via `HolidayRepository` and `TravelAgencyService`.
+* `OfferedServiceService` — manages catalog services alongside `OfferedServiceRepository`.
+* `ContractService` — creates and manages contracts (`Contract`), validates selected services against `HolidayOffering`, calculates totals and `Charge` records, and coordinates `ContractRepository`, `PersonService`, and `HolidayService`.
+
 ## Models
 
 ### `BaseEntity`
