@@ -83,6 +83,10 @@ public class Contract extends BaseEntity {
         return holidayBasePrice;
     }
 
+    public void setHolidayBasePrice(BigDecimal holidayBasePrice) {
+        this.holidayBasePrice = holidayBasePrice;
+    }
+
     public int getTravelerCount() {
         return 1 + participants.size();
     }
