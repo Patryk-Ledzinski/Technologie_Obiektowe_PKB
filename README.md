@@ -137,6 +137,44 @@ contracts, charges, and payments when the database contains no travel agencies.
 `PkbApplication` has a second `CommandLineRunner` bean that demonstrates repository
 lookups and prints their results to the console after the sample data loader runs.
 
+## CSV Export and Import (`pl.edu.agh.pkb.csv`)
+
+The application supports exporting all domain tables to `.csv` files and restoring a database snapshot from CSV files while preserving relational integrity.
+
+### CSV Classes and Responsibilities
+
+* `DatabaseCsvExporter` — interface defining full database export (`exportAll(Path)`), returning a `CsvTransferSummary`.
+* `DatabaseCsvImporter` — interface defining full database import (`importAll(Path)`), returning a `CsvTransferSummary`.
+* `DatabaseCsvService` — `@Service` implementing both `DatabaseCsvExporter` and `DatabaseCsvImporter`. Coordinates Spring Data repositories and `EntityManager` to export sorted rows across all tables, validate headers/types/unique IDs/foreign keys before mutating data, clear existing records in foreign-key-safe order, and remap CSV IDs to persisted entities.
+* `CsvCodec` — utility class with RFC 4180-compliant CSV reading and writing (UTF-8, quoted fields, embedded commas/line breaks, escaped quotes, and BOM handling).
+* `CsvFileNames` — constants holder defining canonical `.csv` file names and expected column headers for all ten tables.
+* `CsvTransferSummary` — immutable record holding the target directory, per-file row counts (exposed as an unmodifiable map), and total row count (`totalRows()`)
+* `CsvException` — unchecked domain exception (`RuntimeException`) thrown on CSV I/O, formatting, header, type, or referential integrity errors.
+
+### Exported and Imported CSV Files
+
+* `travel_agencies.csv` (`id`, `name`)
+* `people.csv` (`id`, `first_name`, `last_name`)
+* `holidays.csv` (`id`, `name`, `description`, `base_price`, `max_participants`, `agency_id`)
+* `offered_services.csv` (`id`, `name`, `description`, `price`, `pricing_type`)
+* `holiday_offerings.csv` (`holiday_id`, `offered_service_id`, `included_in_price`)
+* `contracts.csv` (`id`, `number`, `agency_id`, `client_id`, `holiday_id`, `holiday_base_price`, `cancelled`)
+* `contract_participants.csv` (`contract_id`, `person_id`)
+* `contract_items.csv` (`id`, `contract_id`, `offered_service_id`, `unit_price`, `pricing_type`, `quantity`)
+* `charges.csv` (`id`, `contract_id`, `amount`, `due_date`)
+* `payments.csv` (`id`, `charge_id`, `amount`, `payment_date`, `method`)
+
+## Contract Summary Output (`pl.edu.agh.pkb.presentation`)
+
+Readable reporting for contracts (contract number, agency, holiday offer, client, co-travelers, extra items, and amounts) is implemented in `pl.edu.agh.pkb.presentation`:
+
+* `ContractPresentationService` — `@Service` running read-only transactions over `ContractRepository` to build `ContractSummaryView` objects (calculating `holidayBasePrice`, `extrasTotal`, `totalAmount`, `paidAmount`, and `remainingAmount`) and delegate rendering to `ContractPresenter`.
+* `ContractPresenter` — interface defining formatting of contract summaries into a table (`formatSummaryTable`) and a detailed report (`formatDetailedReport`).
+* `ConsoleContractPresenter` — implementation of `ContractPresenter` formatting summary views for console output.
+* `ContractSummaryView` — immutable record carrying contract summary data and helper `totalTravelerCount()`.
+* `ContractExtraItemView` — immutable record representing an individual extra service line inside `ContractSummaryView`.
+* `CsvAndPresentationRunner` — startup `CommandLineRunner` (`@Order(3)`) that optionally imports CSV data (`pkb.csv.import-dir`), prints the contract summary report, and exports all tables to CSV (`pkb.csv.export-dir`).
+
 ## Complete example: a family holiday booking
 
 The sample data creates a booking with the following records:
