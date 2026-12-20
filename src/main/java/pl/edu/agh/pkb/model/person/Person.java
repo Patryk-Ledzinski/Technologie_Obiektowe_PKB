@@ -17,7 +17,7 @@ public class Person extends BaseEntity {
     private String lastName;
 
     protected Person() {}
-    public Person(String firstName, String lastName, String documentNumber) {
+    public Person(String firstName, String lastName) {
         this.firstName = firstName;
         this.lastName = lastName;
     }
@@ -33,6 +33,7 @@ public class Person extends BaseEntity {
     public void setLastName(String lastName) {
         this.lastName = lastName;
     }
+
 }
 
 

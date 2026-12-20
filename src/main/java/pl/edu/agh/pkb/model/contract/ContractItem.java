@@ -6,6 +6,7 @@ import pl.edu.agh.pkb.model.catalog.PricingType;
 import pl.edu.agh.pkb.model.common.BaseEntity;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 
 @Entity
 @Table(name = "contract_item", indexes = {@Index(name = "idx_item_contract", columnList = "contract_id")})
@@ -30,16 +31,35 @@ public class ContractItem extends BaseEntity {
     @Column(nullable = false)
     private int quantity;
 
+    @Column(name = "service_date", nullable = false)
+    private LocalDate serviceDate;
+
+    @Column(name = "wallet_amount_applied", nullable = false, precision = 10, scale = 2)
+    private BigDecimal walletAmountApplied;
+
     protected ContractItem() {
     }
 
     public ContractItem(Contract contract, OfferedService offeredService, BigDecimal unitPrice,
                         PricingType pricingType, int quantity) {
+        this(contract, offeredService, unitPrice, pricingType, quantity,
+                contract.getHoliday().getStartDate(), BigDecimal.ZERO);
+    }
+
+    public ContractItem(Contract contract, OfferedService offeredService, BigDecimal unitPrice,
+                        PricingType pricingType, int quantity, LocalDate serviceDate) {
+        this(contract, offeredService, unitPrice, pricingType, quantity, serviceDate, BigDecimal.ZERO);
+    }
+
+    public ContractItem(Contract contract, OfferedService offeredService, BigDecimal unitPrice,
+                        PricingType pricingType, int quantity, LocalDate serviceDate, BigDecimal walletAmountApplied) {
         this.contract = contract;
         this.offeredService = offeredService;
         this.unitPrice = unitPrice;
         this.pricingType = pricingType;
         this.quantity = quantity;
+        this.serviceDate = serviceDate;
+        this.walletAmountApplied = walletAmountApplied;
     }
 
     public Contract getContract() {
@@ -64,6 +84,22 @@ public class ContractItem extends BaseEntity {
 
     public int getQuantity() {
         return quantity;
+    }
+
+    public LocalDate getServiceDate() {
+        return serviceDate;
+    }
+
+    public BigDecimal getWalletAmountApplied() {
+        return walletAmountApplied;
+    }
+
+    public void setWalletAmountApplied(BigDecimal walletAmountApplied) {
+        this.walletAmountApplied = walletAmountApplied;
+    }
+
+    public void setServiceDate(LocalDate serviceDate) {
+        this.serviceDate = serviceDate;
     }
 
     public void setQuantity(int quantity) {

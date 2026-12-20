@@ -2,6 +2,8 @@ package pl.edu.agh.pkb.model.catalog;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
@@ -12,6 +14,7 @@ import pl.edu.agh.pkb.model.agency.TravelAgency;
 import pl.edu.agh.pkb.model.common.BaseEntity;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -25,11 +28,21 @@ public class Holiday extends BaseEntity {
     @Column(length = 2000)
     private String description;
 
-    @Column(name = "base_price", nullable = false, precision = 10, scale = 2)
-    private BigDecimal basePrice;
+    @Column(name = "start_date", nullable = false)
+    private LocalDate startDate;
 
-    @Column(name = "max_participants", nullable = false)
-    private int maxParticipants;
+    @Column(nullable = false, length = 255)
+    private String place;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "holiday_type", nullable = false, length = 30)
+    private HolidayType type;
+
+    @Column(name = "base_price_per_person", nullable = false, precision = 10, scale = 2)
+    private BigDecimal basePricePerPerson;
+
+    @Column(name = "wallet_limit_per_person", precision = 10, scale = 2)
+    private BigDecimal walletLimitPerPerson;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "agency_id", nullable = false)
@@ -41,11 +54,20 @@ public class Holiday extends BaseEntity {
     protected Holiday() {
     }
 
-    public Holiday(String name, String description, BigDecimal basePrice, int maxParticipants, TravelAgency agency) {
+    public Holiday(String name, String description, LocalDate startDate, String place, HolidayType type,
+                   BigDecimal basePricePerPerson, TravelAgency agency) {
+        this(name, description, startDate, place, type, basePricePerPerson, null, agency);
+    }
+
+    public Holiday(String name, String description, LocalDate startDate, String place, HolidayType type,
+                   BigDecimal basePricePerPerson, BigDecimal walletLimitPerPerson, TravelAgency agency) {
         this.name = name;
         this.description = description;
-        this.basePrice = basePrice;
-        this.maxParticipants = maxParticipants;
+        this.startDate = startDate;
+        this.place = place;
+        this.type = type;
+        this.basePricePerPerson = basePricePerPerson;
+        this.walletLimitPerPerson = walletLimitPerPerson;
         this.agency = agency;
     }
 
@@ -65,20 +87,40 @@ public class Holiday extends BaseEntity {
         this.description = description;
     }
 
-    public BigDecimal getBasePrice() {
-        return basePrice;
+    public LocalDate getStartDate() {
+        return startDate;
     }
 
-    public void setBasePrice(BigDecimal basePrice) {
-        this.basePrice = basePrice;
+    public void setStartDate(LocalDate startDate) {
+        this.startDate = startDate;
     }
 
-    public int getMaxParticipants() {
-        return maxParticipants;
+    public String getPlace() {
+        return place;
     }
 
-    public void setMaxParticipants(int maxParticipants) {
-        this.maxParticipants = maxParticipants;
+    public void setPlace(String place) {
+        this.place = place;
+    }
+
+    public HolidayType getType() {
+        return type;
+    }
+
+    public void setType(HolidayType type) {
+        this.type = type;
+    }
+
+    public BigDecimal getBasePricePerPerson() {
+        return basePricePerPerson;
+    }
+
+    public void setBasePricePerPerson(BigDecimal basePricePerPerson) {
+        this.basePricePerPerson = basePricePerPerson;
+    }
+
+    public BigDecimal getWalletLimitPerPerson() {
+        return walletLimitPerPerson;
     }
 
     public TravelAgency getAgency() {

@@ -3,6 +3,8 @@ package pl.edu.agh.pkb.model.catalog;
 import jakarta.persistence.Column;
 import jakarta.persistence.EmbeddedId;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
@@ -26,16 +28,17 @@ public class HolidayOffering {
     @JoinColumn(name = "offered_service_id", nullable = false)
     private OfferedService offeredService;
 
-    @Column(name = "included_in_price", nullable = false)
-    private boolean includedInPrice;
+    @Enumerated(EnumType.STRING)
+    @Column(name = "offering_type", nullable = false, length = 30)
+    private OfferingType offeringType;
 
     protected HolidayOffering() {
     }
 
-    public HolidayOffering(Holiday holiday, OfferedService offeredService, boolean includedInPrice) {
+    public HolidayOffering(Holiday holiday, OfferedService offeredService, OfferingType offeringType) {
         this.holiday = holiday;
         this.offeredService = offeredService;
-        this.includedInPrice = includedInPrice;
+        this.offeringType = offeringType;
         this.id = new HolidayOfferingId(holiday.getId(), offeredService.getId());
     }
 
@@ -47,12 +50,12 @@ public class HolidayOffering {
         return offeredService;
     }
 
-    public boolean isIncludedInPrice() {
-        return includedInPrice;
+    public OfferingType getOfferingType() {
+        return offeringType;
     }
 
-    public void setIncludedInPrice(boolean includedInPrice) {
-        this.includedInPrice = includedInPrice;
+    public void setOfferingType(OfferingType offeringType) {
+        this.offeringType = offeringType;
     }
 }
 

@@ -31,8 +31,8 @@ public class Contract extends BaseEntity {
     @JoinColumn(name = "holiday_id", nullable = false)
     private Holiday holiday;
 
-    @Column(name = "holiday_base_price", nullable = false, precision = 10, scale = 2)
-    private BigDecimal holidayBasePrice;
+    @Column(name = "holiday_base_price_per_person", nullable = false, precision = 10, scale = 2)
+    private BigDecimal holidayBasePricePerPerson;
 
     @ManyToMany(fetch = FetchType.LAZY)
     @JoinTable(name = "contract_participant", joinColumns = @JoinColumn(name = "contract_id"), inverseJoinColumns = @JoinColumn(name = "person_id"),
@@ -56,7 +56,7 @@ public class Contract extends BaseEntity {
         this.agency = agency;
         this.client = client;
         this.holiday = holiday;
-        this.holidayBasePrice = holiday.getBasePrice();
+        this.holidayBasePricePerPerson = holiday.getBasePricePerPerson();
     }
 
     public String getNumber() {
@@ -79,12 +79,12 @@ public class Contract extends BaseEntity {
         return holiday;
     }
 
-    public BigDecimal getHolidayBasePrice() {
-        return holidayBasePrice;
+    public BigDecimal getHolidayBasePricePerPerson() {
+        return holidayBasePricePerPerson;
     }
 
-    public void setHolidayBasePrice(BigDecimal holidayBasePrice) {
-        this.holidayBasePrice = holidayBasePrice;
+    public void setHolidayBasePricePerPerson(BigDecimal holidayBasePricePerPerson) {
+        this.holidayBasePricePerPerson = holidayBasePricePerPerson;
     }
 
     public int getTravelerCount() {
@@ -92,7 +92,13 @@ public class Contract extends BaseEntity {
     }
 
     public BigDecimal getHolidayTotalPrice() {
-        return holidayBasePrice;
+        return holidayBasePricePerPerson.multiply(BigDecimal.valueOf(getTravelerCount()));
+    }
+
+    public BigDecimal getTotalPrice() {
+        return items.stream()
+                .map(ContractItem::getTotalPrice)
+                .reduce(getHolidayTotalPrice(), BigDecimal::add);
     }
 
     public List<Person> getParticipants() {
