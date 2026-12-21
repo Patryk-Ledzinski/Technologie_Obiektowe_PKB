@@ -2,28 +2,42 @@ package pl.edu.agh.pkb.presentation;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import pl.edu.agh.pkb.model.contract.Contract;
+import pl.edu.agh.pkb.repository.ContractRepository;
+import pl.edu.agh.pkb.service.AccountingService;
+import pl.edu.agh.pkb.service.PaymentStatus;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.util.Comparator;
 import java.util.List;
 
 /**
- * Builds and renders the accounting overview reusing contract summaries.
+ * Builds and renders the accounting overview using {@link AccountingService}
+ * and {@link ContractPresentationService}.
  */
 @Service
 public class AccountingPresentationService {
 
     private static final String CURRENCY = "PLN";
 
+    private final ContractRepository contractRepository;
     private final ContractPresentationService contractPresentationService;
+    private final AccountingService accountingService;
 
-    public AccountingPresentationService(ContractPresentationService contractPresentationService) {
+    public AccountingPresentationService(
+            ContractRepository contractRepository,
+            ContractPresentationService contractPresentationService,
+            AccountingService accountingService) {
+        this.contractRepository = contractRepository;
         this.contractPresentationService = contractPresentationService;
+        this.accountingService = accountingService;
     }
 
     @Transactional(readOnly = true)
     public List<AccountingSummaryView> getAccountingSummaries() {
-        return contractPresentationService.getAllContractSummaries().stream()
+        return contractRepository.findAll().stream()
+                .sorted(Comparator.comparing(Contract::getNumber))
                 .map(this::toAccountingView)
                 .toList();
     }
@@ -57,33 +71,30 @@ public class AccountingPresentationService {
         System.out.println(renderAccountingReport());
     }
 
-    private AccountingSummaryView toAccountingView(ContractSummaryView summary) {
-        BigDecimal walletUsed = summary.walletUsed() != null ? summary.walletUsed() : BigDecimal.ZERO;
-        BigDecimal amountDue = summary.totalAmount().subtract(walletUsed).max(BigDecimal.ZERO);
-        BigDecimal paid = summary.paidAmount();
-        BigDecimal remaining = amountDue.subtract(paid).max(BigDecimal.ZERO);
+    private AccountingSummaryView toAccountingView(Contract contract) {
+        ContractSummaryView contractSummary = contractPresentationService.getContractSummaryByNumber(contract.getNumber());
+        AccountingService.AccountingSummary accountingSummary = accountingService.getContractSummary(contract.getId());
+
+        BigDecimal walletUsed = contractSummary.walletUsed() != null ? contractSummary.walletUsed() : BigDecimal.ZERO;
 
         return new AccountingSummaryView(
-                summary.contractNumber(),
-                summary.clientFullName(),
-                summary.totalAmount(),
+                contractSummary.contractNumber(),
+                contractSummary.clientFullName(),
+                contractSummary.totalAmount(),
                 walletUsed,
-                amountDue,
-                paid,
-                remaining,
-                resolvePaymentStatus(amountDue, paid),
-                summary.cancelled());
+                accountingSummary.amountDue(),
+                accountingSummary.paidAmount(),
+                accountingSummary.remainingAmount(),
+                formatPaymentStatus(accountingSummary.paymentStatus()),
+                contractSummary.cancelled());
     }
 
-    // TODO: docelowo dać do jakiegoś AccountingService
-    private static String resolvePaymentStatus(BigDecimal amountDue, BigDecimal paidAmount) {
-        if (amountDue.compareTo(BigDecimal.ZERO) == 0 || paidAmount.compareTo(amountDue) >= 0) {
-            return "OPŁACONA";
-        }
-        if (paidAmount.compareTo(BigDecimal.ZERO) == 0) {
-            return "NIEOPŁACONA";
-        }
-        return "CZĘŚCIOWO OPŁACONA";
+    private static String formatPaymentStatus(PaymentStatus status) {
+        return switch (status) {
+            case PAID -> "OPŁACONA";
+            case UNPAID -> "NIEOPŁACONA";
+            case PARTIALLY_PAID -> "CZĘŚCIOWO OPŁACONA";
+        };
     }
 
     private static String formatMoney(BigDecimal amount) {
