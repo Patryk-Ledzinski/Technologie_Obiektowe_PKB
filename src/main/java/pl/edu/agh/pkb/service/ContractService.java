@@ -1,5 +1,6 @@
 package pl.edu.agh.pkb.service;
 
+import pl.edu.agh.pkb.model.catalog.OfferingType;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import pl.edu.agh.pkb.model.catalog.Holiday;
@@ -52,7 +53,7 @@ public class ContractService {
                     .orElseThrow(() -> new IllegalArgumentException(
                             "Service is not available for this holiday: " + serviceId));
 
-            if (offering.isIncludedInPrice()) {
+            if (offering.getOfferingType() == OfferingType.INCLUDED) {
                 continue;
             }
 

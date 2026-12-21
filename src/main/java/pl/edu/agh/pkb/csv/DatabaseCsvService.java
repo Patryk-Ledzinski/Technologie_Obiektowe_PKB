@@ -6,21 +6,29 @@ import org.springframework.transaction.annotation.Transactional;
 import pl.edu.agh.pkb.model.agency.TravelAgency;
 import pl.edu.agh.pkb.model.catalog.Holiday;
 import pl.edu.agh.pkb.model.catalog.HolidayOffering;
+import pl.edu.agh.pkb.model.catalog.HolidayType;
 import pl.edu.agh.pkb.model.catalog.OfferedService;
+import pl.edu.agh.pkb.model.catalog.OfferingType;
 import pl.edu.agh.pkb.model.catalog.PricingType;
+import pl.edu.agh.pkb.model.catalog.ServiceProvider;
 import pl.edu.agh.pkb.model.contract.Charge;
 import pl.edu.agh.pkb.model.contract.Contract;
 import pl.edu.agh.pkb.model.contract.ContractItem;
+import pl.edu.agh.pkb.model.contract.ContractWallet;
 import pl.edu.agh.pkb.model.contract.Payment;
+import pl.edu.agh.pkb.model.contract.WalletTransaction;
 import pl.edu.agh.pkb.model.person.Person;
 import pl.edu.agh.pkb.repository.ChargeRepository;
 import pl.edu.agh.pkb.repository.ContractRepository;
+import pl.edu.agh.pkb.repository.ContractWalletRepository;
 import pl.edu.agh.pkb.repository.HolidayOfferingRepository;
 import pl.edu.agh.pkb.repository.HolidayRepository;
 import pl.edu.agh.pkb.repository.OfferedServiceRepository;
 import pl.edu.agh.pkb.repository.PaymentRepository;
 import pl.edu.agh.pkb.repository.PersonRepository;
+import pl.edu.agh.pkb.repository.ServiceProviderRepository;
 import pl.edu.agh.pkb.repository.TravelAgencyRepository;
+import pl.edu.agh.pkb.repository.WalletTransactionRepository;
 
 import java.io.IOException;
 import java.math.BigDecimal;
@@ -43,10 +51,13 @@ public class DatabaseCsvService implements DatabaseCsvExporter, DatabaseCsvImpor
 
     private final TravelAgencyRepository travelAgencyRepository;
     private final PersonRepository personRepository;
+    private final ServiceProviderRepository serviceProviderRepository;
     private final HolidayRepository holidayRepository;
     private final OfferedServiceRepository offeredServiceRepository;
     private final HolidayOfferingRepository holidayOfferingRepository;
     private final ContractRepository contractRepository;
+    private final ContractWalletRepository contractWalletRepository;
+    private final WalletTransactionRepository walletTransactionRepository;
     private final ChargeRepository chargeRepository;
     private final PaymentRepository paymentRepository;
     private final EntityManager entityManager;
@@ -54,19 +65,25 @@ public class DatabaseCsvService implements DatabaseCsvExporter, DatabaseCsvImpor
     public DatabaseCsvService(
             TravelAgencyRepository travelAgencyRepository,
             PersonRepository personRepository,
+            ServiceProviderRepository serviceProviderRepository,
             HolidayRepository holidayRepository,
             OfferedServiceRepository offeredServiceRepository,
             HolidayOfferingRepository holidayOfferingRepository,
             ContractRepository contractRepository,
+            ContractWalletRepository contractWalletRepository,
+            WalletTransactionRepository walletTransactionRepository,
             ChargeRepository chargeRepository,
             PaymentRepository paymentRepository,
             EntityManager entityManager) {
         this.travelAgencyRepository = travelAgencyRepository;
         this.personRepository = personRepository;
+        this.serviceProviderRepository = serviceProviderRepository;
         this.holidayRepository = holidayRepository;
         this.offeredServiceRepository = offeredServiceRepository;
         this.holidayOfferingRepository = holidayOfferingRepository;
         this.contractRepository = contractRepository;
+        this.contractWalletRepository = contractWalletRepository;
+        this.walletTransactionRepository = walletTransactionRepository;
         this.chargeRepository = chargeRepository;
         this.paymentRepository = paymentRepository;
         this.entityManager = entityManager;
@@ -108,6 +125,19 @@ public class DatabaseCsvService implements DatabaseCsvExporter, DatabaseCsvImpor
                 CsvFileNames.PEOPLE_HEADER, peopleRows);
         counts.put(CsvFileNames.PEOPLE, peopleRows.size());
 
+        List<ServiceProvider> providers = serviceProviderRepository.findAll().stream()
+                .sorted(Comparator.comparing(ServiceProvider::getId))
+                .toList();
+        List<List<String>> providerRows = providers.stream()
+                .map(sp -> List.of(
+                        String.valueOf(sp.getId()),
+                        nullToEmpty(sp.getName()),
+                        nullToEmpty(sp.getDescription())))
+                .toList();
+        CsvCodec.writeCsv(directory.resolve(CsvFileNames.SERVICE_PROVIDERS),
+                CsvFileNames.SERVICE_PROVIDERS_HEADER, providerRows);
+        counts.put(CsvFileNames.SERVICE_PROVIDERS, providerRows.size());
+
         List<Holiday> holidays = holidayRepository.findAll().stream()
                 .sorted(Comparator.comparing(Holiday::getId))
                 .toList();
@@ -116,8 +146,11 @@ public class DatabaseCsvService implements DatabaseCsvExporter, DatabaseCsvImpor
                         String.valueOf(h.getId()),
                         nullToEmpty(h.getName()),
                         nullToEmpty(h.getDescription()),
-                        h.getBasePrice().toPlainString(),
-                        String.valueOf(h.getMaxParticipants()),
+                        h.getStartDate().toString(),
+                        nullToEmpty(h.getPlace()),
+                        h.getType().name(),
+                        h.getBasePricePerPerson().toPlainString(),
+                        h.getWalletLimitPerPerson() != null ? h.getWalletLimitPerPerson().toPlainString() : "",
                         String.valueOf(h.getAgency().getId())))
                 .toList();
         CsvCodec.writeCsv(directory.resolve(CsvFileNames.HOLIDAYS),
@@ -133,7 +166,8 @@ public class DatabaseCsvService implements DatabaseCsvExporter, DatabaseCsvImpor
                         nullToEmpty(s.getName()),
                         nullToEmpty(s.getDescription()),
                         s.getPrice().toPlainString(),
-                        s.getPricingType().name()))
+                        s.getPricingType().name(),
+                        String.valueOf(s.getProvider().getId())))
                 .toList();
         CsvCodec.writeCsv(directory.resolve(CsvFileNames.OFFERED_SERVICES),
                 CsvFileNames.OFFERED_SERVICES_HEADER, serviceRows);
@@ -148,7 +182,7 @@ public class DatabaseCsvService implements DatabaseCsvExporter, DatabaseCsvImpor
                 .map(ho -> List.of(
                         String.valueOf(ho.getHoliday().getId()),
                         String.valueOf(ho.getOfferedService().getId()),
-                        String.valueOf(ho.isIncludedInPrice())))
+                        ho.getOfferingType().name()))
                 .toList();
         CsvCodec.writeCsv(directory.resolve(CsvFileNames.HOLIDAY_OFFERINGS),
                 CsvFileNames.HOLIDAY_OFFERINGS_HEADER, offeringRows);
@@ -164,7 +198,7 @@ public class DatabaseCsvService implements DatabaseCsvExporter, DatabaseCsvImpor
                         String.valueOf(c.getAgency().getId()),
                         String.valueOf(c.getClient().getId()),
                         String.valueOf(c.getHoliday().getId()),
-                        c.getHolidayBasePrice().toPlainString(),
+                        c.getHolidayBasePricePerPerson().toPlainString(),
                         String.valueOf(c.isCancelled())))
                 .toList();
         CsvCodec.writeCsv(directory.resolve(CsvFileNames.CONTRACTS),
@@ -193,11 +227,42 @@ public class DatabaseCsvService implements DatabaseCsvExporter, DatabaseCsvImpor
                         String.valueOf(item.getOfferedService().getId()),
                         item.getUnitPrice().toPlainString(),
                         item.getPricingType().name(),
-                        String.valueOf(item.getQuantity())))
+                        String.valueOf(item.getQuantity()),
+                        item.getServiceDate().toString(),
+                        item.getWalletAmountApplied().toPlainString()))
                 .toList();
         CsvCodec.writeCsv(directory.resolve(CsvFileNames.CONTRACT_ITEMS),
                 CsvFileNames.CONTRACT_ITEMS_HEADER, itemRows);
         counts.put(CsvFileNames.CONTRACT_ITEMS, itemRows.size());
+
+        List<ContractWallet> wallets = contractWalletRepository.findAll().stream()
+                .sorted(Comparator.comparing(ContractWallet::getId))
+                .toList();
+        List<List<String>> walletRows = wallets.stream()
+                .map(w -> List.of(
+                        String.valueOf(w.getId()),
+                        String.valueOf(w.getContract().getId()),
+                        w.getInitialAmount().toPlainString(),
+                        w.getBalance().toPlainString()))
+                .toList();
+        CsvCodec.writeCsv(directory.resolve(CsvFileNames.CONTRACT_WALLETS),
+                CsvFileNames.CONTRACT_WALLETS_HEADER, walletRows);
+        counts.put(CsvFileNames.CONTRACT_WALLETS, walletRows.size());
+
+        List<WalletTransaction> transactions = walletTransactionRepository.findAll().stream()
+                .sorted(Comparator.comparing(WalletTransaction::getId))
+                .toList();
+        List<List<String>> txRows = transactions.stream()
+                .map(tx -> List.of(
+                        String.valueOf(tx.getId()),
+                        String.valueOf(tx.getWallet().getId()),
+                        String.valueOf(tx.getContractItem().getId()),
+                        tx.getAmount().toPlainString(),
+                        tx.getTransactionDate().toString()))
+                .toList();
+        CsvCodec.writeCsv(directory.resolve(CsvFileNames.WALLET_TRANSACTIONS),
+                CsvFileNames.WALLET_TRANSACTIONS_HEADER, txRows);
+        counts.put(CsvFileNames.WALLET_TRANSACTIONS, txRows.size());
 
         List<Charge> charges = chargeRepository.findAll().stream()
                 .sorted(Comparator.comparing(Charge::getId))
@@ -241,18 +306,21 @@ public class DatabaseCsvService implements DatabaseCsvExporter, DatabaseCsvImpor
         // Phase 1: Parse and validate all CSV files before mutating the database.
         List<AgencyRow> agencyRows = parseAgencies(directory.resolve(CsvFileNames.TRAVEL_AGENCIES));
         List<PersonRow> personRows = parsePeople(directory.resolve(CsvFileNames.PEOPLE));
+        List<ProviderRow> providerRows = parseProviders(directory.resolve(CsvFileNames.SERVICE_PROVIDERS));
         List<HolidayRow> holidayRows = parseHolidays(directory.resolve(CsvFileNames.HOLIDAYS));
         List<ServiceRow> serviceRows = parseServices(directory.resolve(CsvFileNames.OFFERED_SERVICES));
         List<OfferingRow> offeringRows = parseOfferings(directory.resolve(CsvFileNames.HOLIDAY_OFFERINGS));
         List<ContractRow> contractRows = parseContracts(directory.resolve(CsvFileNames.CONTRACTS));
         List<ParticipantRow> participantRows = parseParticipants(directory.resolve(CsvFileNames.CONTRACT_PARTICIPANTS));
         List<ContractItemRow> itemRows = parseContractItems(directory.resolve(CsvFileNames.CONTRACT_ITEMS));
+        List<WalletRow> walletRows = parseWallets(directory.resolve(CsvFileNames.CONTRACT_WALLETS));
+        List<WalletTransactionRow> txRows = parseWalletTransactions(directory.resolve(CsvFileNames.WALLET_TRANSACTIONS));
         List<ChargeRow> chargeRows = parseCharges(directory.resolve(CsvFileNames.CHARGES));
         List<PaymentRow> paymentRows = parsePayments(directory.resolve(CsvFileNames.PAYMENTS));
 
         validateIntegrity(
-                agencyRows, personRows, holidayRows, serviceRows, offeringRows,
-                contractRows, participantRows, itemRows, chargeRows, paymentRows);
+                agencyRows, personRows, providerRows, holidayRows, serviceRows, offeringRows,
+                contractRows, participantRows, itemRows, walletRows, txRows, chargeRows, paymentRows);
 
         // Phase 2: Clear existing tables in FK-safe order.
         clearDatabase();
@@ -266,29 +334,43 @@ public class DatabaseCsvService implements DatabaseCsvExporter, DatabaseCsvImpor
 
         Map<Long, Person> personByCsvId = new LinkedHashMap<>();
         for (PersonRow row : personRows) {
-            Person saved = personRepository.save(new Person(row.firstName(), row.lastName(), null));
+            Person saved = personRepository.save(new Person(row.firstName(), row.lastName()));
             personByCsvId.put(row.id(), saved);
+        }
+
+        Map<Long, ServiceProvider> providerByCsvId = new LinkedHashMap<>();
+        for (ProviderRow row : providerRows) {
+            ServiceProvider saved = serviceProviderRepository.save(new ServiceProvider(row.name(), row.description()));
+            providerByCsvId.put(row.id(), saved);
         }
 
         Map<Long, Holiday> holidayByCsvId = new LinkedHashMap<>();
         for (HolidayRow row : holidayRows) {
             TravelAgency agency = agencyByCsvId.get(row.agencyId());
             Holiday saved = holidayRepository.save(new Holiday(
-                    row.name(), row.description(), row.basePrice(), row.maxParticipants(), agency));
+                    row.name(),
+                    row.description(),
+                    row.startDate(),
+                    row.place(),
+                    row.holidayType(),
+                    row.basePricePerPerson(),
+                    row.walletLimitPerPerson(),
+                    agency));
             holidayByCsvId.put(row.id(), saved);
         }
 
         Map<Long, OfferedService> serviceByCsvId = new LinkedHashMap<>();
         for (ServiceRow row : serviceRows) {
+            ServiceProvider provider = providerByCsvId.get(row.providerId());
             OfferedService saved = offeredServiceRepository.save(new OfferedService(
-                    row.name(), row.description(), row.price(), row.pricingType()));
+                    row.name(), row.description(), row.price(), row.pricingType(), provider));
             serviceByCsvId.put(row.id(), saved);
         }
 
         for (OfferingRow row : offeringRows) {
             Holiday holiday = holidayByCsvId.get(row.holidayId());
             OfferedService service = serviceByCsvId.get(row.offeredServiceId());
-            holidayOfferingRepository.save(new HolidayOffering(holiday, service, row.includedInPrice()));
+            holidayOfferingRepository.save(new HolidayOffering(holiday, service, row.offeringType()));
         }
 
         Map<Long, Contract> contractByCsvId = new LinkedHashMap<>();
@@ -297,7 +379,7 @@ public class DatabaseCsvService implements DatabaseCsvExporter, DatabaseCsvImpor
             Person client = personByCsvId.get(row.clientId());
             Holiday holiday = holidayByCsvId.get(row.holidayId());
             Contract contract = new Contract(row.number(), agency, client, holiday);
-            contract.setHolidayBasePrice(row.holidayBasePrice());
+            contract.setHolidayBasePricePerPerson(row.holidayBasePricePerPerson());
             contract.setCancelled(row.cancelled());
             contractByCsvId.put(row.id(), contract);
         }
@@ -308,11 +390,20 @@ public class DatabaseCsvService implements DatabaseCsvExporter, DatabaseCsvImpor
             contract.getParticipants().add(participant);
         }
 
+        Map<Long, ContractItem> itemByCsvId = new LinkedHashMap<>();
         for (ContractItemRow row : itemRows) {
             Contract contract = contractByCsvId.get(row.contractId());
             OfferedService service = serviceByCsvId.get(row.offeredServiceId());
-            contract.getItems().add(new ContractItem(
-                    contract, service, row.unitPrice(), row.pricingType(), row.quantity()));
+            ContractItem item = new ContractItem(
+                    contract,
+                    service,
+                    row.unitPrice(),
+                    row.pricingType(),
+                    row.quantity(),
+                    row.serviceDate(),
+                    row.walletAmountApplied());
+            contract.getItems().add(item);
+            itemByCsvId.put(row.id(), item);
         }
 
         Map<Long, Charge> chargeByCsvId = new LinkedHashMap<>();
@@ -334,15 +425,39 @@ public class DatabaseCsvService implements DatabaseCsvExporter, DatabaseCsvImpor
         }
         entityManager.flush();
 
+        Map<Long, ContractWallet> walletByCsvId = new LinkedHashMap<>();
+        for (WalletRow row : walletRows) {
+            Contract contract = contractByCsvId.get(row.contractId());
+            ContractWallet wallet = new ContractWallet(contract, row.initialAmount());
+            BigDecimal used = row.initialAmount().subtract(row.balance());
+            if (used.compareTo(BigDecimal.ZERO) > 0) {
+                wallet.debitUpTo(used);
+            }
+            ContractWallet saved = contractWalletRepository.save(wallet);
+            walletByCsvId.put(row.id(), saved);
+        }
+        entityManager.flush();
+
+        for (WalletTransactionRow row : txRows) {
+            ContractWallet wallet = walletByCsvId.get(row.walletId());
+            ContractItem item = itemByCsvId.get(row.contractItemId());
+            walletTransactionRepository.save(new WalletTransaction(
+                    wallet, item, row.amount(), row.transactionDate()));
+        }
+        entityManager.flush();
+
         Map<String, Integer> counts = new LinkedHashMap<>();
         counts.put(CsvFileNames.TRAVEL_AGENCIES, agencyRows.size());
         counts.put(CsvFileNames.PEOPLE, personRows.size());
+        counts.put(CsvFileNames.SERVICE_PROVIDERS, providerRows.size());
         counts.put(CsvFileNames.HOLIDAYS, holidayRows.size());
         counts.put(CsvFileNames.OFFERED_SERVICES, serviceRows.size());
         counts.put(CsvFileNames.HOLIDAY_OFFERINGS, offeringRows.size());
         counts.put(CsvFileNames.CONTRACTS, contractRows.size());
         counts.put(CsvFileNames.CONTRACT_PARTICIPANTS, participantRows.size());
         counts.put(CsvFileNames.CONTRACT_ITEMS, itemRows.size());
+        counts.put(CsvFileNames.CONTRACT_WALLETS, walletRows.size());
+        counts.put(CsvFileNames.WALLET_TRANSACTIONS, txRows.size());
         counts.put(CsvFileNames.CHARGES, chargeRows.size());
         counts.put(CsvFileNames.PAYMENTS, paymentRows.size());
 
@@ -350,6 +465,10 @@ public class DatabaseCsvService implements DatabaseCsvExporter, DatabaseCsvImpor
     }
 
     private void clearDatabase() {
+        walletTransactionRepository.deleteAll();
+        contractWalletRepository.deleteAll();
+        entityManager.flush();
+
         List<Contract> existingContracts = contractRepository.findAll();
         for (Contract contract : existingContracts) {
             contract.getParticipants().clear();
@@ -362,6 +481,7 @@ public class DatabaseCsvService implements DatabaseCsvExporter, DatabaseCsvImpor
 
         holidayRepository.deleteAll();
         offeredServiceRepository.deleteAll();
+        serviceProviderRepository.deleteAll();
         personRepository.deleteAll();
         travelAgencyRepository.deleteAll();
         entityManager.flush();
@@ -393,6 +513,19 @@ public class DatabaseCsvService implements DatabaseCsvExporter, DatabaseCsvImpor
         return result;
     }
 
+    private List<ProviderRow> parseProviders(Path file) {
+        List<List<String>> rows = CsvCodec.readCsv(file, CsvFileNames.SERVICE_PROVIDERS_HEADER);
+        List<ProviderRow> result = new ArrayList<>(rows.size());
+        for (int i = 0; i < rows.size(); i++) {
+            List<String> row = rows.get(i);
+            long id = parseLong(row.get(0), file, i + 1, "id");
+            String name = requireNonBlank(row.get(1), file, i + 1, "name");
+            String description = emptyToNull(row.get(2));
+            result.add(new ProviderRow(id, name, description));
+        }
+        return result;
+    }
+
     private List<HolidayRow> parseHolidays(Path file) {
         List<List<String>> rows = CsvCodec.readCsv(file, CsvFileNames.HOLIDAYS_HEADER);
         List<HolidayRow> result = new ArrayList<>(rows.size());
@@ -401,10 +534,14 @@ public class DatabaseCsvService implements DatabaseCsvExporter, DatabaseCsvImpor
             long id = parseLong(row.get(0), file, i + 1, "id");
             String name = requireNonBlank(row.get(1), file, i + 1, "name");
             String description = emptyToNull(row.get(2));
-            BigDecimal basePrice = parseBigDecimal(row.get(3), file, i + 1, "base_price");
-            int maxParticipants = parseInt(row.get(4), file, i + 1, "max_participants");
-            long agencyId = parseLong(row.get(5), file, i + 1, "agency_id");
-            result.add(new HolidayRow(id, name, description, basePrice, maxParticipants, agencyId));
+            LocalDate startDate = parseLocalDate(row.get(3), file, i + 1, "start_date");
+            String place = requireNonBlank(row.get(4), file, i + 1, "place");
+            HolidayType holidayType = parseHolidayType(row.get(5), file, i + 1, "holiday_type");
+            BigDecimal basePricePerPerson = parseBigDecimal(row.get(6), file, i + 1, "base_price_per_person");
+            BigDecimal walletLimitPerPerson = parseOptionalBigDecimal(row.get(7), file, i + 1, "wallet_limit_per_person");
+            long agencyId = parseLong(row.get(8), file, i + 1, "agency_id");
+            result.add(new HolidayRow(id, name, description, startDate, place, holidayType,
+                    basePricePerPerson, walletLimitPerPerson, agencyId));
         }
         return result;
     }
@@ -419,7 +556,8 @@ public class DatabaseCsvService implements DatabaseCsvExporter, DatabaseCsvImpor
             String description = emptyToNull(row.get(2));
             BigDecimal price = parseBigDecimal(row.get(3), file, i + 1, "price");
             PricingType pricingType = parsePricingType(row.get(4), file, i + 1, "pricing_type");
-            result.add(new ServiceRow(id, name, description, price, pricingType));
+            long providerId = parseLong(row.get(5), file, i + 1, "provider_id");
+            result.add(new ServiceRow(id, name, description, price, pricingType, providerId));
         }
         return result;
     }
@@ -431,8 +569,8 @@ public class DatabaseCsvService implements DatabaseCsvExporter, DatabaseCsvImpor
             List<String> row = rows.get(i);
             long holidayId = parseLong(row.get(0), file, i + 1, "holiday_id");
             long offeredServiceId = parseLong(row.get(1), file, i + 1, "offered_service_id");
-            boolean includedInPrice = parseBoolean(row.get(2), file, i + 1, "included_in_price");
-            result.add(new OfferingRow(holidayId, offeredServiceId, includedInPrice));
+            OfferingType offeringType = parseOfferingType(row.get(2), file, i + 1, "offering_type");
+            result.add(new OfferingRow(holidayId, offeredServiceId, offeringType));
         }
         return result;
     }
@@ -447,9 +585,9 @@ public class DatabaseCsvService implements DatabaseCsvExporter, DatabaseCsvImpor
             long agencyId = parseLong(row.get(2), file, i + 1, "agency_id");
             long clientId = parseLong(row.get(3), file, i + 1, "client_id");
             long holidayId = parseLong(row.get(4), file, i + 1, "holiday_id");
-            BigDecimal holidayBasePrice = parseBigDecimal(row.get(5), file, i + 1, "holiday_base_price");
+            BigDecimal holidayBasePricePerPerson = parseBigDecimal(row.get(5), file, i + 1, "holiday_base_price_per_person");
             boolean cancelled = parseBoolean(row.get(6), file, i + 1, "cancelled");
-            result.add(new ContractRow(id, number, agencyId, clientId, holidayId, holidayBasePrice, cancelled));
+            result.add(new ContractRow(id, number, agencyId, clientId, holidayId, holidayBasePricePerPerson, cancelled));
         }
         return result;
     }
@@ -477,7 +615,39 @@ public class DatabaseCsvService implements DatabaseCsvExporter, DatabaseCsvImpor
             BigDecimal unitPrice = parseBigDecimal(row.get(3), file, i + 1, "unit_price");
             PricingType pricingType = parsePricingType(row.get(4), file, i + 1, "pricing_type");
             int quantity = parseInt(row.get(5), file, i + 1, "quantity");
-            result.add(new ContractItemRow(id, contractId, offeredServiceId, unitPrice, pricingType, quantity));
+            LocalDate serviceDate = parseLocalDate(row.get(6), file, i + 1, "service_date");
+            BigDecimal walletAmountApplied = parseBigDecimal(row.get(7), file, i + 1, "wallet_amount_applied");
+            result.add(new ContractItemRow(id, contractId, offeredServiceId, unitPrice,
+                    pricingType, quantity, serviceDate, walletAmountApplied));
+        }
+        return result;
+    }
+
+    private List<WalletRow> parseWallets(Path file) {
+        List<List<String>> rows = CsvCodec.readCsv(file, CsvFileNames.CONTRACT_WALLETS_HEADER);
+        List<WalletRow> result = new ArrayList<>(rows.size());
+        for (int i = 0; i < rows.size(); i++) {
+            List<String> row = rows.get(i);
+            long id = parseLong(row.get(0), file, i + 1, "id");
+            long contractId = parseLong(row.get(1), file, i + 1, "contract_id");
+            BigDecimal initialAmount = parseBigDecimal(row.get(2), file, i + 1, "initial_amount");
+            BigDecimal balance = parseBigDecimal(row.get(3), file, i + 1, "balance");
+            result.add(new WalletRow(id, contractId, initialAmount, balance));
+        }
+        return result;
+    }
+
+    private List<WalletTransactionRow> parseWalletTransactions(Path file) {
+        List<List<String>> rows = CsvCodec.readCsv(file, CsvFileNames.WALLET_TRANSACTIONS_HEADER);
+        List<WalletTransactionRow> result = new ArrayList<>(rows.size());
+        for (int i = 0; i < rows.size(); i++) {
+            List<String> row = rows.get(i);
+            long id = parseLong(row.get(0), file, i + 1, "id");
+            long walletId = parseLong(row.get(1), file, i + 1, "wallet_id");
+            long contractItemId = parseLong(row.get(2), file, i + 1, "contract_item_id");
+            BigDecimal amount = parseBigDecimal(row.get(3), file, i + 1, "amount");
+            LocalDate transactionDate = parseLocalDate(row.get(4), file, i + 1, "transaction_date");
+            result.add(new WalletTransactionRow(id, walletId, contractItemId, amount, transactionDate));
         }
         return result;
     }
@@ -514,26 +684,35 @@ public class DatabaseCsvService implements DatabaseCsvExporter, DatabaseCsvImpor
     private void validateIntegrity(
             List<AgencyRow> agencyRows,
             List<PersonRow> personRows,
+            List<ProviderRow> providerRows,
             List<HolidayRow> holidayRows,
             List<ServiceRow> serviceRows,
             List<OfferingRow> offeringRows,
             List<ContractRow> contractRows,
             List<ParticipantRow> participantRows,
             List<ContractItemRow> itemRows,
+            List<WalletRow> walletRows,
+            List<WalletTransactionRow> txRows,
             List<ChargeRow> chargeRows,
             List<PaymentRow> paymentRows) {
 
         var agencyIds = collectUniqueIds(agencyRows.stream().map(AgencyRow::id).toList(), CsvFileNames.TRAVEL_AGENCIES);
         var personIds = collectUniqueIds(personRows.stream().map(PersonRow::id).toList(), CsvFileNames.PEOPLE);
+        var providerIds = collectUniqueIds(providerRows.stream().map(ProviderRow::id).toList(), CsvFileNames.SERVICE_PROVIDERS);
         var holidayIds = collectUniqueIds(holidayRows.stream().map(HolidayRow::id).toList(), CsvFileNames.HOLIDAYS);
         var serviceIds = collectUniqueIds(serviceRows.stream().map(ServiceRow::id).toList(), CsvFileNames.OFFERED_SERVICES);
         var contractIds = collectUniqueIds(contractRows.stream().map(ContractRow::id).toList(), CsvFileNames.CONTRACTS);
-        collectUniqueIds(itemRows.stream().map(ContractItemRow::id).toList(), CsvFileNames.CONTRACT_ITEMS);
+        var itemIds = collectUniqueIds(itemRows.stream().map(ContractItemRow::id).toList(), CsvFileNames.CONTRACT_ITEMS);
+        var walletIds = collectUniqueIds(walletRows.stream().map(WalletRow::id).toList(), CsvFileNames.CONTRACT_WALLETS);
+        collectUniqueIds(txRows.stream().map(WalletTransactionRow::id).toList(), CsvFileNames.WALLET_TRANSACTIONS);
         var chargeIds = collectUniqueIds(chargeRows.stream().map(ChargeRow::id).toList(), CsvFileNames.CHARGES);
         collectUniqueIds(paymentRows.stream().map(PaymentRow::id).toList(), CsvFileNames.PAYMENTS);
 
         for (HolidayRow row : holidayRows) {
             requireExists(agencyIds, row.agencyId(), CsvFileNames.HOLIDAYS, "agency_id");
+        }
+        for (ServiceRow row : serviceRows) {
+            requireExists(providerIds, row.providerId(), CsvFileNames.OFFERED_SERVICES, "provider_id");
         }
         for (OfferingRow row : offeringRows) {
             requireExists(holidayIds, row.holidayId(), CsvFileNames.HOLIDAY_OFFERINGS, "holiday_id");
@@ -551,6 +730,13 @@ public class DatabaseCsvService implements DatabaseCsvExporter, DatabaseCsvImpor
         for (ContractItemRow row : itemRows) {
             requireExists(contractIds, row.contractId(), CsvFileNames.CONTRACT_ITEMS, "contract_id");
             requireExists(serviceIds, row.offeredServiceId(), CsvFileNames.CONTRACT_ITEMS, "offered_service_id");
+        }
+        for (WalletRow row : walletRows) {
+            requireExists(contractIds, row.contractId(), CsvFileNames.CONTRACT_WALLETS, "contract_id");
+        }
+        for (WalletTransactionRow row : txRows) {
+            requireExists(walletIds, row.walletId(), CsvFileNames.WALLET_TRANSACTIONS, "wallet_id");
+            requireExists(itemIds, row.contractItemId(), CsvFileNames.WALLET_TRANSACTIONS, "contract_item_id");
         }
         for (ChargeRow row : chargeRows) {
             requireExists(contractIds, row.contractId(), CsvFileNames.CHARGES, "contract_id");
@@ -619,6 +805,13 @@ public class DatabaseCsvService implements DatabaseCsvExporter, DatabaseCsvImpor
         }
     }
 
+    private static BigDecimal parseOptionalBigDecimal(String value, Path file, int row, String column) {
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+        return parseBigDecimal(value, file, row, column);
+    }
+
     private static boolean parseBoolean(String value, Path file, int row, String column) {
         String normalized = value.trim();
         if ("true".equalsIgnoreCase(normalized)) {
@@ -640,6 +833,24 @@ public class DatabaseCsvService implements DatabaseCsvExporter, DatabaseCsvImpor
         }
     }
 
+    private static HolidayType parseHolidayType(String value, Path file, int row, String column) {
+        try {
+            return HolidayType.valueOf(value.trim());
+        } catch (IllegalArgumentException e) {
+            throw new CsvException("Invalid HolidayType '" + value + "' for '" + column
+                    + "' in " + file.getFileName() + " at row " + row, e);
+        }
+    }
+
+    private static OfferingType parseOfferingType(String value, Path file, int row, String column) {
+        try {
+            return OfferingType.valueOf(value.trim());
+        } catch (IllegalArgumentException e) {
+            throw new CsvException("Invalid OfferingType '" + value + "' for '" + column
+                    + "' in " + file.getFileName() + " at row " + row, e);
+        }
+    }
+
     private static LocalDate parseLocalDate(String value, Path file, int row, String column) {
         try {
             return LocalDate.parse(value.trim());
@@ -651,16 +862,22 @@ public class DatabaseCsvService implements DatabaseCsvExporter, DatabaseCsvImpor
 
     private record AgencyRow(long id, String name) {}
     private record PersonRow(long id, String firstName, String lastName) {}
-    private record HolidayRow(long id, String name, String description, BigDecimal basePrice,
-                              int maxParticipants, long agencyId) {}
+    private record ProviderRow(long id, String name, String description) {}
+    private record HolidayRow(long id, String name, String description, LocalDate startDate, String place,
+                              HolidayType holidayType, BigDecimal basePricePerPerson,
+                              BigDecimal walletLimitPerPerson, long agencyId) {}
     private record ServiceRow(long id, String name, String description, BigDecimal price,
-                              PricingType pricingType) {}
-    private record OfferingRow(long holidayId, long offeredServiceId, boolean includedInPrice) {}
+                              PricingType pricingType, long providerId) {}
+    private record OfferingRow(long holidayId, long offeredServiceId, OfferingType offeringType) {}
     private record ContractRow(long id, String number, long agencyId, long clientId, long holidayId,
-                               BigDecimal holidayBasePrice, boolean cancelled) {}
+                               BigDecimal holidayBasePricePerPerson, boolean cancelled) {}
     private record ParticipantRow(long contractId, long personId) {}
     private record ContractItemRow(long id, long contractId, long offeredServiceId, BigDecimal unitPrice,
-                                   PricingType pricingType, int quantity) {}
+                                   PricingType pricingType, int quantity, LocalDate serviceDate,
+                                   BigDecimal walletAmountApplied) {}
+    private record WalletRow(long id, long contractId, BigDecimal initialAmount, BigDecimal balance) {}
+    private record WalletTransactionRow(long id, long walletId, long contractItemId, BigDecimal amount,
+                                        LocalDate transactionDate) {}
     private record ChargeRow(long id, long contractId, BigDecimal amount, LocalDate dueDate) {}
     private record PaymentRow(long id, long chargeId, BigDecimal amount, LocalDate paymentDate, String method) {}
 }

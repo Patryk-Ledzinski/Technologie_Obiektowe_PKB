@@ -173,3 +173,15 @@ Ten dokument opisuje przepływ danych od przygotowania oferty do obsługi umowy,
 3. `CsvAndPresentationRunner` uruchamia przy starcie aplikacji prezentację podsumowań umów, widok księgowości oraz raporty dla dostawców.
 
 **Rezultat:** system udostępnia gotowe widoki konsolowe dla biura, księgowości i dostawców, spójne z modelem danych M2.
+
+## 13. Import i eksport danych CSV (rozszerzony model M2)
+
+**Aktor:** system, pracownik biura.
+
+**Przebieg:**
+
+1. `CsvFileNames` i `DatabaseCsvService` obsługują rozszerzony zestaw 13 plików CSV — dodano tabele `service_providers.csv`, `contract_wallets.csv` oraz `wallet_transactions.csv`.
+2. Zaktualizowano strukturę kolumn dla istniejących plików (`holidays.csv`, `offered_services.csv`, `holiday_offerings.csv`, `contracts.csv`, `contract_items.csv`) o nowe pola M2 (`start_date`, `place`, `holiday_type`, `base_price_per_person`, `wallet_limit_per_person`, `provider_id`, `offering_type`, `service_date`, `wallet_amount_applied`).
+3. Przed zapisem do bazy `importAll(...)` waliduje poprawność nagłówków, typów oraz integralność wszystkich kluczy obcych, czyści tabele w kolejności bezpiecznej dla relacji i odtwarza powiązania między encjami.
+
+**Rezultat:** pełny zrzut i przywracanie stanu bazy danych M2 z plików `.csv` z zachowaniem spójności relacyjnej.

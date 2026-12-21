@@ -3,9 +3,11 @@ package pl.edu.agh.pkb.service;
 import org.springframework.stereotype.Service;
 import pl.edu.agh.pkb.model.agency.TravelAgency;
 import pl.edu.agh.pkb.model.catalog.Holiday;
+import pl.edu.agh.pkb.model.catalog.HolidayType;
 import pl.edu.agh.pkb.repository.HolidayRepository;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.NoSuchElementException;
 
@@ -22,11 +24,19 @@ public class HolidayService {
     }
 
     public Holiday create(
-            String name, String description, BigDecimal basePrice,
-            int maxParticipants, Long agencyId) {
+            String name, String description, LocalDate startDate, String place,
+            HolidayType type, BigDecimal basePricePerPerson, Long agencyId) {
+        return create(name, description, startDate, place, type, basePricePerPerson, null, agencyId);
+    }
+
+    public Holiday create(
+            String name, String description, LocalDate startDate, String place,
+            HolidayType type, BigDecimal basePricePerPerson, BigDecimal walletLimitPerPerson,
+            Long agencyId) {
         TravelAgency agency = travelAgencyService.getById(agencyId);
         Holiday holiday = new Holiday(
-                name, description, basePrice, maxParticipants, agency);
+                name, description, startDate, place, type,
+                basePricePerPerson, walletLimitPerPerson, agency);
         return holidayRepository.save(holiday);
     }
 
@@ -40,15 +50,17 @@ public class HolidayService {
     }
 
     public Holiday update(
-            Long id, String name, String description, BigDecimal basePrice,
-            int maxParticipants, Long agencyId) {
+            Long id, String name, String description, LocalDate startDate, String place,
+            HolidayType type, BigDecimal basePricePerPerson, Long agencyId) {
         Holiday holiday = getById(id);
         TravelAgency agency = travelAgencyService.getById(agencyId);
 
         holiday.setName(name);
         holiday.setDescription(description);
-        holiday.setBasePrice(basePrice);
-        holiday.setMaxParticipants(maxParticipants);
+        holiday.setStartDate(startDate);
+        holiday.setPlace(place);
+        holiday.setType(type);
+        holiday.setBasePricePerPerson(basePricePerPerson);
         holiday.setAgency(agency);
 
         return holidayRepository.save(holiday);

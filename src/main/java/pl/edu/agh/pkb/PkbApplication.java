@@ -41,7 +41,7 @@ public class PkbApplication {
 
             holidayRepository.findByNameIgnoreCase("Greece by the Sea")
                     .ifPresent(holiday -> System.out.println(
-                            "Holiday found: " + holiday.getName() + ", base price: " + holiday.getBasePrice()));
+                            "Holiday found: " + holiday.getName() + ", base price: " + holiday.getBasePricePerPerson()));
 
             serviceRepository.findByNameIgnoreCase("Boat trip")
                     .ifPresent(service -> System.out.println(
