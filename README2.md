@@ -148,3 +148,28 @@ Ten dokument opisuje przepływ danych od przygotowania oferty do obsługi umowy,
 3. Przed anulowaniem lub po nim należy rozstrzygnąć, co zrobić z istniejącymi należnościami, wpłatami i obciążeniami portfela.
 
 **Rezultat:** model przechowuje flagę anulowania. Polityka zwrotów i cofania obciążeń portfela nie jest jeszcze określona ani zaimplementowana.
+
+## 11. Prezentacja umów i rozliczeń (warstwa prezentacji)
+
+**Aktor:** pracownik biura, księgowość.
+
+**Przebieg:**
+
+1. `ContractPresentationService` pobiera umowy w transakcji tylko do odczytu (`@Transactional(readOnly = true)`) i mapuje je na niemutowalne obiekty widoku: `ContractSummaryView` oraz `ContractExtraItemView`.
+2. Prezentacja uwzględnia rozszerzone dane oferty (`HolidayType`, miejsce `place`, data startu `startDate`), listę współpasażerów oraz zamówione usługi dodatkowe wraz z dostawcą (`ServiceProvider`) i terminem realizacji (`serviceDate`).
+3. Jeśli do umowy istnieje wspólny portfel (`ContractWallet`), serwis pobiera go przez `ContractWalletRepository`, a wykorzystaną kwotę oblicza na podstawie zapisanych transakcji z `WalletTransactionRepository`.
+4. `ConsoleContractPresenter` formatuje dane do czytelnej tabeli zbiorczej oraz szczegółowego raportu pojedynczej umowy (cena bazowa, usługi dodatkowe, kwota całkowita, wykorzystanie i saldo portfela, wpłaty i pozostała kwota do zapłaty).
+
+**Rezultat:** system wyświetla pełne podsumowanie umowy, uwzględniające nowe pola M2 oraz stan wspólnego portfela pasażera bez modyfikowania logiki encji domenowych.
+
+## 12. Raporty dla dostawców i widok księgowości
+
+**Aktor:** dostawca usług, księgowość.
+
+**Przebieg:**
+
+1. `ProviderReportService` pobiera pozycje zamówień (`ContractItem`) dla każdego dostawcy z `ContractItemRepository` (posortowane po `serviceDate`) i formatuje raport w formie „kto – co zamówił – na kiedy” z użyciem `ProviderOrderView`.
+2. `AccountingPresentationService` buduje widok finansowy (`AccountingSummaryView`) na podstawie `ContractSummaryView`, prezentując wartość umowy, kwotę pokrytą z portfela, należność po portfelu, wpłaty oraz pozostałą kwotę do zapłaty wraz ze statusem płatności (obecnie wyliczanym tymczasowo w warstwie prezentacji, oznaczonym jako `TODO`).
+3. `CsvAndPresentationRunner` uruchamia przy starcie aplikacji prezentację podsumowań umów, widok księgowości oraz raporty dla dostawców.
+
+**Rezultat:** system udostępnia gotowe widoki konsolowe dla biura, księgowości i dostawców, spójne z modelem danych M2.

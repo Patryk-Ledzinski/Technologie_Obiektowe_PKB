@@ -2,12 +2,15 @@ package pl.edu.agh.pkb.presentation;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import pl.edu.agh.pkb.model.contract.Charge;
 import pl.edu.agh.pkb.model.contract.Contract;
 import pl.edu.agh.pkb.model.contract.ContractItem;
+import pl.edu.agh.pkb.model.contract.ContractWallet;
 import pl.edu.agh.pkb.model.contract.Payment;
+import pl.edu.agh.pkb.model.contract.WalletTransaction;
 import pl.edu.agh.pkb.model.person.Person;
 import pl.edu.agh.pkb.repository.ContractRepository;
+import pl.edu.agh.pkb.repository.ContractWalletRepository;
+import pl.edu.agh.pkb.repository.WalletTransactionRepository;
 
 import java.math.BigDecimal;
 import java.util.Comparator;
@@ -22,12 +25,18 @@ import java.util.NoSuchElementException;
 public class ContractPresentationService {
 
     private final ContractRepository contractRepository;
+    private final ContractWalletRepository contractWalletRepository;
+    private final WalletTransactionRepository walletTransactionRepository;
     private final ContractPresenter contractPresenter;
 
     public ContractPresentationService(
             ContractRepository contractRepository,
+            ContractWalletRepository contractWalletRepository,
+            WalletTransactionRepository walletTransactionRepository,
             ContractPresenter contractPresenter) {
         this.contractRepository = contractRepository;
+        this.contractWalletRepository = contractWalletRepository;
+        this.walletTransactionRepository = walletTransactionRepository;
         this.contractPresenter = contractPresenter;
     }
 
@@ -73,6 +82,10 @@ public class ContractPresentationService {
                 .sorted(Comparator.comparing(item -> item.getOfferedService().getName()))
                 .map(item -> new ContractExtraItemView(
                         item.getOfferedService().getName(),
+                        item.getOfferedService().getProvider() != null
+                                ? item.getOfferedService().getProvider().getName()
+                                : "brak",
+                        item.getServiceDate(),
                         item.getQuantity(),
                         item.getUnitPrice(),
                         item.getTotalPrice(),
@@ -85,23 +98,41 @@ public class ContractPresentationService {
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
         BigDecimal totalAmount = basePrice.add(extrasTotal);
 
+        ContractWallet wallet = contractWalletRepository.findByContractId(contract.getId()).orElse(null);
+        BigDecimal walletUsed = BigDecimal.ZERO;
+        BigDecimal walletBalance = null;
+        if (wallet != null) {
+            walletBalance = wallet.getBalance();
+            walletUsed = walletTransactionRepository.findByWalletIdOrderByTransactionDateAsc(wallet.getId()).stream()
+                    .map(WalletTransaction::getAmount)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+        }
+
         BigDecimal paidAmount = contract.getCharges().stream()
                 .flatMap(charge -> charge.getPayments().stream())
                 .map(Payment::getAmount)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
-        BigDecimal remainingAmount = totalAmount.subtract(paidAmount).max(BigDecimal.ZERO);
+        BigDecimal remainingAmount = totalAmount
+                .subtract(walletUsed)
+                .subtract(paidAmount)
+                .max(BigDecimal.ZERO);
 
         return new ContractSummaryView(
                 contract.getNumber(),
                 contract.getAgency().getName(),
                 contract.getHoliday().getName(),
+                contract.getHoliday().getType(),
+                contract.getHoliday().getPlace(),
+                contract.getHoliday().getStartDate(),
                 clientFullName,
                 coTravelers,
                 extraItems,
                 basePrice,
                 extrasTotal,
                 totalAmount,
+                walletUsed,
+                walletBalance,
                 paidAmount,
                 remainingAmount,
                 contract.isCancelled());

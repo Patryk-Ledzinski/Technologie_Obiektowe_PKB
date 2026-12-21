@@ -12,14 +12,17 @@ import java.nio.file.Path;
 
 /**
  * Startup runner demonstrating Section 3 features: readable contract summary
- * output, exporting all database tables to CSV files, and optionally importing
- * a database snapshot from CSV when {@code pkb.csv.import-dir} is specified.
+ * output, provider order reports, accounting view, exporting all database
+ * tables to CSV files, and optionally importing a database snapshot from CSV
+ * when {@code pkb.csv.import-dir} is specified.
  */
 @Component
 @Order(3)
 public class CsvAndPresentationRunner implements CommandLineRunner {
 
     private final ContractPresentationService contractPresentationService;
+    private final ProviderReportService providerReportService;
+    private final AccountingPresentationService accountingPresentationService;
     private final DatabaseCsvExporter databaseCsvExporter;
     private final DatabaseCsvImporter databaseCsvImporter;
     private final boolean enabled;
@@ -28,12 +31,16 @@ public class CsvAndPresentationRunner implements CommandLineRunner {
 
     public CsvAndPresentationRunner(
             ContractPresentationService contractPresentationService,
+            ProviderReportService providerReportService,
+            AccountingPresentationService accountingPresentationService,
             DatabaseCsvExporter databaseCsvExporter,
             DatabaseCsvImporter databaseCsvImporter,
             @Value("${pkb.csv.demo.enabled:true}") boolean enabled,
             @Value("${pkb.csv.export-dir:exports}") String exportDirectory,
             @Value("${pkb.csv.import-dir:}") String importDirectory) {
         this.contractPresentationService = contractPresentationService;
+        this.providerReportService = providerReportService;
+        this.accountingPresentationService = accountingPresentationService;
         this.databaseCsvExporter = databaseCsvExporter;
         this.databaseCsvImporter = databaseCsvImporter;
         this.enabled = enabled;
@@ -55,6 +62,8 @@ public class CsvAndPresentationRunner implements CommandLineRunner {
         }
 
         contractPresentationService.printContractsSummary();
+        accountingPresentationService.printAccountingReport();
+        providerReportService.printAllProviderReports();
 
         CsvTransferSummary exportSummary = databaseCsvExporter.exportAll(exportDirectory);
         printTransferSummary("EKSPORT BAZY DANYCH DO CSV", "wyeksportowano", exportSummary);
