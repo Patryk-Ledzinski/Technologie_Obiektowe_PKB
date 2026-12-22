@@ -123,6 +123,10 @@ public class Holiday extends BaseEntity {
         return walletLimitPerPerson;
     }
 
+    public void setWalletLimitPerPerson(BigDecimal walletLimitPerPerson) {
+        this.walletLimitPerPerson = walletLimitPerPerson;
+    }
+
     public TravelAgency getAgency() {
         return agency;
     }

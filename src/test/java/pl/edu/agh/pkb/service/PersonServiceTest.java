@@ -39,13 +39,13 @@ class PersonServiceTest {
 
     @Test
     void createShouldSaveWhenIdIsNullAndThrowWhenIdPresent() {
-        Person validPerson = new Person("Jan", "Kowalski", "DOC1");
+        Person validPerson = new Person("Jan", "Kowalski");
         when(personRepository.save(validPerson)).thenReturn(validPerson);
 
         assertEquals(validPerson, personService.create(validPerson));
         verify(personRepository).save(validPerson);
 
-        Person personWithId = new Person("Anna", "Nowak", "DOC2");
+        Person personWithId = new Person("Anna", "Nowak");
         setId(personWithId, 10L);
 
         assertThrows(IllegalArgumentException.class, () -> personService.create(personWithId));
@@ -54,7 +54,7 @@ class PersonServiceTest {
 
     @Test
     void getByIdUpdateNamesGetAllAndDeleteShouldWork() {
-        Person person = new Person("Jan", "Kowalski", "DOC1");
+        Person person = new Person("Jan", "Kowalski");
         when(personRepository.findById(3L)).thenReturn(Optional.of(person));
         when(personRepository.findById(404L)).thenReturn(Optional.empty());
         when(personRepository.findAll()).thenReturn(List.of(person));

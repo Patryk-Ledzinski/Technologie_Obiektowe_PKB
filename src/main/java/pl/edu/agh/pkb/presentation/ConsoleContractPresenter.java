@@ -24,7 +24,8 @@ public class ConsoleContractPresenter implements ContractPresenter {
 
         List<String> headers = List.of(
                 "Numer umowy",
-                "Typ wypoczynku",
+                "Oferta",
+                "Typ",
                 "Klient",
                 "Współpasażerowie",
                 "Status",
@@ -35,6 +36,7 @@ public class ConsoleContractPresenter implements ContractPresenter {
             rows.add(List.of(
                     contract.contractNumber(),
                     contract.holidayName(),
+                    contract.holidayType() != null ? contract.holidayType().name() : "-",
                     contract.clientFullName(),
                     formatCoTravelers(contract.coTravelers()),
                     contract.cancelled() ? "ANULOWANA" : "AKTYWNA",
@@ -102,7 +104,11 @@ public class ConsoleContractPresenter implements ContractPresenter {
         sb.append("Umowa: ").append(contract.contractNumber())
                 .append(" [").append(contract.cancelled() ? "ANULOWANA" : "AKTYWNA").append("]\n");
         sb.append("  Biuro podróży    : ").append(contract.agencyName()).append('\n');
-        sb.append("  Typ wypoczynku   : ").append(contract.holidayName()).append('\n');
+        sb.append("  Oferta           : ").append(contract.holidayName())
+                .append(" (").append(contract.holidayType() != null ? contract.holidayType() : "-")
+                .append(", ").append(contract.location() != null ? contract.location() : "-")
+                .append(", start: ").append(contract.startDate() != null ? contract.startDate() : "-")
+                .append(")\n");
         sb.append("  Klient           : ").append(contract.clientFullName()).append('\n');
         sb.append("  Współpasażerowie : ").append(formatCoTravelers(contract.coTravelers()))
                 .append(" (łącznie osób: ").append(contract.totalTravelerCount()).append(")\n");
@@ -114,7 +120,9 @@ public class ConsoleContractPresenter implements ContractPresenter {
             sb.append("  Usługi dodatkowe :\n");
             for (ContractExtraItemView item : contract.extraItems()) {
                 sb.append("    - ").append(item.serviceName())
-                        .append(" x").append(item.quantity())
+                        .append(" [dostawca: ").append(item.providerName())
+                        .append(", termin: ").append(item.serviceDate() != null ? item.serviceDate() : "-")
+                        .append("] x").append(item.quantity())
                         .append(" (").append(formatMoney(item.unitPrice()))
                         .append(", ").append(item.pricingType()).append(") = ")
                         .append(formatMoney(item.lineTotal())).append('\n');
@@ -122,6 +130,13 @@ public class ConsoleContractPresenter implements ContractPresenter {
         }
 
         sb.append("  Kwota całkowita  : ").append(formatMoney(contract.totalAmount())).append('\n');
+        if (contract.hasWallet()) {
+            sb.append("  Portfel pasażera : wykorzystano ")
+                    .append(formatMoney(contract.walletUsed()))
+                    .append(" | pozostałe saldo ")
+                    .append(formatMoney(contract.walletBalance()))
+                    .append('\n');
+        }
         sb.append("  Rozliczenie      : wpłacono ")
                 .append(formatMoney(contract.paidAmount()))
                 .append(" | pozostało ")
