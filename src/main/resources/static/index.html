@@ -1,0 +1,1007 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Biuro Podróży PKB</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-2: #263449;
+      --card: #162032;
+      --border: #334155;
+      --text: #f1f5f9;
+      --body: #cbd5e1;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --purple: #818cf8;
+      --green: #34d399;
+      --amber: #fbbf24;
+      --rose: #fb7185;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+
+    header {
+      background: rgba(15, 23, 42, 0.95);
+      border-bottom: 1px solid var(--border);
+      padding: 16px 28px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      backdrop-filter: blur(8px);
+    }
+
+    .header-top {
+      max-width: 1280px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand h1 {
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+    }
+
+    .brand span {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.14);
+      color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+    }
+
+    .session-pill {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 13px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 14px;
+    }
+
+    .user-bar {
+      max-width: 1280px;
+      margin: 12px auto 0;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(51, 65, 85, 0.6);
+    }
+
+    .switcher-group, .login-inline {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .switcher-label {
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-right: 4px;
+    }
+
+    main {
+      max-width: 1280px;
+      margin: 22px auto 48px;
+      padding: 0 28px;
+    }
+
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+
+    .tab-btn {
+      background: var(--surface);
+      color: var(--body);
+      border: 1px solid var(--border);
+      padding: 9px 16px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .tab-btn.active {
+      background: rgba(56, 189, 248, 0.16);
+      color: var(--accent);
+      border-color: var(--accent);
+    }
+
+    button {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    button:hover { border-color: var(--accent); }
+    button.primary { background: #0284c7; border-color: #38bdf8; color: #fff; }
+    button.primary:hover { background: #0369a1; }
+    button.danger { background: rgba(251, 113, 133, 0.14); border-color: rgba(251, 113, 133, 0.45); color: var(--rose); }
+    button.danger:hover { background: rgba(251, 113, 133, 0.25); }
+    button.active-user { background: rgba(52, 211, 153, 0.16); border-color: var(--green); color: var(--green); }
+
+    input, select {
+      background: #0b1120;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 6px 10px;
+      font-size: 13px;
+    }
+
+    input:focus, select:focus { outline: none; border-color: var(--accent); }
+
+    .banner {
+      display: none;
+      padding: 12px 16px;
+      border-radius: 10px;
+      margin-bottom: 16px;
+      font-size: 14px;
+      font-weight: 500;
+      border: 1px solid var(--border);
+    }
+    .banner.show { display: block; }
+    .banner.ok { background: rgba(52, 211, 153, 0.12); border-color: rgba(52, 211, 153, 0.45); color: #a7f3d0; }
+    .banner.err { background: rgba(251, 113, 133, 0.12); border-color: rgba(251, 113, 133, 0.5); color: #fecdd3; }
+
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+      margin-bottom: 16px;
+    }
+
+    .card h2 {
+      font-size: 18px;
+      margin-bottom: 14px;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .card h3 {
+      font-size: 15px;
+      color: var(--accent);
+      margin-bottom: 10px;
+    }
+
+    .badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--body);
+    }
+    .badge.office { color: var(--accent); border-color: rgba(56, 189, 248, 0.45); }
+    .badge.accounting { color: var(--amber); border-color: rgba(251, 191, 36, 0.45); }
+    .badge.provider { color: var(--purple); border-color: rgba(129, 140, 248, 0.45); }
+    .badge.admin { color: var(--green); border-color: rgba(52, 211, 153, 0.45); }
+    .badge.ok { color: var(--green); border-color: rgba(52, 211, 153, 0.45); }
+    .badge.warn { color: var(--amber); border-color: rgba(251, 191, 36, 0.45); }
+    .badge.cancelled { color: var(--rose); border-color: rgba(251, 113, 133, 0.45); }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.5px;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+
+    th {
+      color: var(--accent);
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      background: rgba(15, 23, 42, 0.5);
+    }
+
+    .order-item-list {
+      list-style: none;
+      font-size: 12.5px;
+      color: var(--body);
+      margin-top: 4px;
+    }
+
+    .order-item-list li + li { margin-top: 3px; }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .field label {
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .checkbox-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 8px;
+      background: #0b1120;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+
+    .checkbox-list label {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 13px;
+      color: var(--text);
+      font-weight: 400;
+    }
+
+    .inline-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .sub-box {
+      margin-top: 10px;
+      padding: 12px;
+      background: rgba(15, 23, 42, 0.55);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+
+    .muted { color: var(--muted); font-size: 13px; }
+    .mono { font-family: "SFMono-Regular", Menlo, Consolas, monospace; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-top">
+      <div class="brand">
+        <h1>Biuro Podróży PKB</h1>
+      </div>
+      <div class="session-pill" id="sessionInfo">Ładowanie sesji...</div>
+    </div>
+
+    <div class="user-bar">
+      <div class="switcher-group" id="switcherGroup">
+        <span class="switcher-label">Przełącz użytkownika:</span>
+      </div>
+      <form class="login-inline" id="loginForm">
+        <input id="loginUser" placeholder="login (np. biuro)" size="14" />
+        <input id="loginPass" type="password" placeholder="hasło (demo123)" value="demo123" size="13" />
+        <button type="submit" class="primary">Zaloguj</button>
+        <button type="button" id="logoutBtn" class="danger">Wyloguj</button>
+      </form>
+    </div>
+  </header>
+
+  <main>
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="orders">Zamówienia (Umowy)</button>
+      <button class="tab-btn" data-tab="accounting">Księgowość i płatności</button>
+      <button class="tab-btn" data-tab="providers">Dostawcy usług</button>
+      <button class="tab-btn" data-tab="csv">Eksport / Import CSV</button>
+    </div>
+
+    <div class="banner" id="banner"></div>
+
+    <!-- ZAKŁADKA: ZAMÓWIENIA -->
+    <section class="panel active" id="panel-orders">
+      <div class="card">
+        <h2>
+          <span>Lista umów</span>
+          <button type="button" onclick="loadOrders()">Odśwież</button>
+        </h2>
+        <div id="ordersContainer"><p class="muted">Zaloguj się lub wybierz rolę powyżej.</p></div>
+      </div>
+
+      <div class="card">
+        <h2>Nowa umowa (wymaga roli Biuro / Admin)</h2>
+        <form id="createOrderForm">
+          <div class="form-grid">
+            <div class="field">
+              <label for="newNumber">Numer umowy</label>
+              <input id="newNumber" required placeholder="np. NT-2027-010" />
+            </div>
+            <div class="field">
+              <label for="newClient">Klient</label>
+              <select id="newClient" required></select>
+            </div>
+            <div class="field">
+              <label for="newHoliday">Oferta wypoczynku</label>
+              <select id="newHoliday" required></select>
+            </div>
+            <div class="field">
+              <label for="newDueDate">Termin płatności</label>
+              <input id="newDueDate" type="date" value="2027-03-15" required />
+            </div>
+          </div>
+
+          <div class="field" style="margin-bottom: 12px;">
+            <label>Współpasażerowie (opcjonalnie)</label>
+            <div class="checkbox-list" id="newParticipants"></div>
+          </div>
+
+          <div class="field" style="margin-bottom: 14px;">
+            <label>Usługi dla wybranej oferty (dla <code>DYNAMIC</code> wybierz min. jedną <code>SELECTABLE</code>)</label>
+            <div id="newOfferingsBox" class="sub-box"></div>
+          </div>
+
+          <button type="submit" class="primary">Utwórz umowę</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- ZAKŁADKA: KSIĘGOWOŚĆ -->
+    <section class="panel" id="panel-accounting">
+      <div class="card">
+        <h2>
+          <span>Widok księgowości i rejestracja wpłat</span>
+          <button type="button" onclick="loadAccounting()">Odśwież</button>
+        </h2>
+        <div id="accountingContainer"><p class="muted">Zaloguj się jako księgowość lub biuro.</p></div>
+      </div>
+    </section>
+
+    <!-- ZAKŁADKA: DOSTAWCY -->
+    <section class="panel" id="panel-providers">
+      <div class="card">
+        <h2>
+          <span>Zamówienia dla zewnętrznych dostawców (kto – co – na kiedy)</span>
+          <button type="button" onclick="loadProvidersPanel()">Odśwież</button>
+        </h2>
+        <div class="inline-actions" id="providerSelector" style="margin-bottom: 14px;"></div>
+        <div id="providerOrdersContainer"><p class="muted">Zaloguj się, aby zobaczyć raporty dostawców.</p></div>
+      </div>
+    </section>
+
+    <!-- ZAKŁADKA: CSV -->
+    <section class="panel" id="panel-csv">
+      <div class="card">
+        <h2>Eksport i import pełnego snapshotu bazy (13 plików CSV)</h2>
+        <p class="muted" style="margin-bottom: 14px;">
+          Eksport wymaga uprawnienia <code>VIEW_ALL_ORDERS</code>, import wymaga <code>EDIT_ALL_ORDERS</code>.
+          Po imporcie konta dostawców są automatycznie ponownie wiązane po nazwie dostawcy.
+        </p>
+        <div class="inline-actions" style="margin-bottom: 14px;">
+          <button type="button" class="primary" onclick="runCsv('export')">Eksportuj do CSV</button>
+          <button type="button" onclick="runCsv('import')">Importuj z CSV</button>
+        </div>
+        <div id="csvResult"></div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    let currentUser = null;
+    let catalog = { people: [], holidays: [] };
+    let providers = [];
+    let activeTab = 'orders';
+
+    function showBanner(message, ok = true) {
+      const el = document.getElementById('banner');
+      el.textContent = message;
+      el.className = 'banner show ' + (ok ? 'ok' : 'err');
+    }
+
+    function clearBanner() {
+      document.getElementById('banner').className = 'banner';
+    }
+
+    async function api(url, options = {}) {
+      const init = {
+        headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
+        ...options
+      };
+      const res = await fetch(url, init);
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        const msg = data.error || `HTTP ${res.status}`;
+        throw new Error(`[HTTP ${res.status}] ${msg}`);
+      }
+      return data;
+    }
+
+    function money(v) {
+      if (v === null || v === undefined) return '—';
+      return Number(v).toFixed(2) + ' PLN';
+    }
+
+    function roleBadgeClass(role) {
+      const r = (role || '').toLowerCase();
+      if (r === 'office') return 'office';
+      if (r === 'accounting') return 'accounting';
+      if (r === 'provider') return 'provider';
+      if (r === 'admin') return 'admin';
+      return '';
+    }
+
+    function renderSession() {
+      const box = document.getElementById('sessionInfo');
+      if (!currentUser) {
+        box.innerHTML = '<span class="badge cancelled">NIEZALOGOWANY</span> <span class="muted">Wybierz użytkownika lub zaloguj się</span>';
+      } else {
+        const perms = (currentUser.permissions || []).map(p => `<span class="badge">${p}</span>`).join(' ');
+        const prov = currentUser.providerName ? ` • dostawca: <strong>${currentUser.providerName}</strong>` : '';
+        box.innerHTML = `
+          <span>Zalogowany: <strong>${currentUser.username}</strong></span>
+          <span class="badge ${roleBadgeClass(currentUser.roleName)}">${currentUser.roleName}</span>
+          ${prov}
+          <span style="margin-left:4px;">${perms}</span>
+        `;
+      }
+      document.querySelectorAll('#switcherGroup button[data-username]').forEach(btn => {
+        btn.classList.toggle('active-user', currentUser && btn.dataset.username === currentUser.username);
+      });
+    }
+
+    async function loadUsersSwitcher() {
+      const users = await api('/api/auth/users');
+      const group = document.getElementById('switcherGroup');
+      group.innerHTML = '<span class="switcher-label">Przełącz użytkownika:</span>';
+      users.forEach(u => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.dataset.username = u.username;
+        btn.textContent = `${u.username} (${u.roleName})`;
+        btn.onclick = () => switchUser(u.username);
+        group.appendChild(btn);
+      });
+      renderSession();
+    }
+
+    async function switchUser(username) {
+      try {
+        const res = await api('/api/auth/switch', {
+          method: 'POST',
+          body: JSON.stringify({ username })
+        });
+        currentUser = res.user;
+        renderSession();
+        showBanner(`Przełączono użytkownika na: ${currentUser.username} (${currentUser.roleName})`, true);
+        await refreshAfterAuthChange();
+      } catch (e) {
+        showBanner(e.message, false);
+      }
+    }
+
+    async function refreshAfterAuthChange() {
+      if (currentUser) {
+        await loadCatalog();
+        if (currentUser.roleName === 'PROVIDER' && activeTab !== 'providers') {
+          activateTab('providers');
+          return;
+        }
+        if (currentUser.roleName === 'ACCOUNTING' && activeTab === 'providers') {
+          activateTab('accounting');
+          return;
+        }
+      }
+      await refreshActiveTab();
+    }
+
+    async function loadCatalog() {
+      try {
+        catalog = await api('/api/catalog');
+        providers = await api('/api/providers');
+        populateCreateForm();
+      } catch (_) {
+        // Ignored when unauthenticated
+      }
+    }
+
+    function populateCreateForm() {
+      const clientSel = document.getElementById('newClient');
+      clientSel.innerHTML = catalog.people.map(p => `<option value="${p.id}">${p.fullName}</option>`).join('');
+
+      const partBox = document.getElementById('newParticipants');
+      partBox.innerHTML = catalog.people.map(p =>
+        `<label><input type="checkbox" value="${p.id}" /> ${p.fullName}</label>`
+      ).join('');
+
+      const holSel = document.getElementById('newHoliday');
+      holSel.innerHTML = catalog.holidays.map(h =>
+        `<option value="${h.id}">${h.name} (${h.type}, ${money(h.basePricePerPerson)}/os.${h.walletLimitPerPerson ? ', portfel ' + money(h.walletLimitPerPerson) + '/os.' : ''})</option>`
+      ).join('');
+      renderHolidayOfferings();
+    }
+
+    function renderHolidayOfferings() {
+      const holidayId = Number(document.getElementById('newHoliday').value);
+      const holiday = catalog.holidays.find(h => h.id === holidayId);
+      const box = document.getElementById('newOfferingsBox');
+      if (!holiday || !holiday.offerings.length) {
+        box.innerHTML = '<span class="muted">Brak usług przypisanych do oferty.</span>';
+        return;
+      }
+      box.innerHTML = holiday.offerings.map(o => {
+        const disabled = o.offeringType === 'INCLUDED';
+        return `
+          <div class="inline-actions" style="margin-bottom: 6px;">
+            <label style="min-width: 280px; display:flex; align-items:center; gap:6px; font-size:13px;">
+              <input type="checkbox" class="offering-check" value="${o.serviceId}" ${disabled ? 'disabled' : ''} />
+              <strong>${o.name}</strong>
+              <span class="badge">${o.offeringType}</span>
+              <span class="muted">${money(o.price)} (${o.pricingType}, ${o.providerName})</span>
+            </label>
+            ${disabled ? '<span class="muted">W cenie pakietu</span>' : `
+              <input type="number" class="offering-qty" data-sid="${o.serviceId}" value="1" min="1" style="width:64px;" />
+              <input type="date" class="offering-date" data-sid="${o.serviceId}" value="${holiday.startDate}" />
+            `}
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function loadOrders() {
+      const container = document.getElementById('ordersContainer');
+      try {
+        const orders = await api('/api/orders');
+        if (!orders.length) {
+          container.innerHTML = '<p class="muted">Brak wprowadzonych umów.</p>';
+          return;
+        }
+        container.innerHTML = `
+          <table>
+            <thead>
+              <tr>
+                <th>Umowa</th>
+                <th>Oferta</th>
+                <th>Klient i współpasażerowie</th>
+                <th>Usługi dodatkowe</th>
+                <th>Kwoty / Portfel</th>
+                <th>Akcje (Biuro)</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${orders.map(o => {
+                const s = o.summary;
+                const holiday = catalog.holidays.find(h => h.id === o.holidayId);
+                const orderable = holiday ? holiday.offerings.filter(of => of.offeringType !== 'INCLUDED') : [];
+                const extrasHtml = s.extraItems.length
+                  ? `<ul class="order-item-list">${s.extraItems.map(i =>
+                      `<li>• <strong>${i.serviceName}</strong> ×${i.quantity} = ${money(i.lineTotal)} <span class="muted">(${i.providerName}, ${i.serviceDate})</span></li>`
+                    ).join('')}</ul>`
+                  : '<span class="muted">brak</span>';
+                const walletHtml = s.walletBalance !== null
+                  ? `<div class="muted">Portfel: użyto ${money(s.walletUsed)}, saldo ${money(s.walletBalance)}</div>`
+                  : '';
+                return `
+                  <tr>
+                    <td>
+                      <strong class="mono">${s.contractNumber}</strong><br/>
+                      <span class="badge ${s.cancelled ? 'cancelled' : 'ok'}">${s.cancelled ? 'ANULOWANA' : 'AKTYWNA'}</span>
+                    </td>
+                    <td>
+                      <strong>${s.holidayName}</strong><br/>
+                      <span class="badge">${s.holidayType}</span><br/>
+                      <span class="muted">${s.location}, ${s.startDate}</span>
+                    </td>
+                    <td>
+                      <strong>${s.clientFullName}</strong><br/>
+                      <span class="muted">Współpasażerowie: ${s.coTravelers.length ? s.coTravelers.join(', ') : 'brak'}</span>
+                    </td>
+                    <td>${extrasHtml}</td>
+                    <td>
+                      <div>Razem: <strong>${money(s.totalAmount)}</strong></div>
+                      <div class="muted">Baza: ${money(s.holidayBasePrice)} + dodatki: ${money(s.extrasTotal)}</div>
+                      ${walletHtml}
+                      <div class="muted">Wpłacono: ${money(s.paidAmount)} | Saldo: ${money(s.remainingAmount)}</div>
+                    </td>
+                    <td>
+                      <div class="inline-actions" style="margin-bottom:6px;">
+                        <button type="button" onclick="renameOrder(${o.id}, '${s.contractNumber}')">Zmień nr</button>
+                        <button type="button" class="danger" onclick="cancelOrder(${o.id})" ${s.cancelled ? 'disabled' : ''}>Anuluj</button>
+                      </div>
+                      ${!s.cancelled && orderable.length ? `
+                        <div class="inline-actions">
+                          <select id="addSvc-${o.id}" style="max-width:150px;">
+                            ${orderable.map(of => `<option value="${of.serviceId}">${of.name} (${money(of.price)})</option>`).join('')}
+                          </select>
+                          <input id="addQty-${o.id}" type="number" value="1" min="1" style="width:52px;" />
+                          <input id="addDate-${o.id}" type="date" value="${s.startDate}" style="width:128px;" />
+                          <button type="button" onclick="addService(${o.id})">+ Usługa</button>
+                        </div>
+                      ` : ''}
+                    </td>
+                  </tr>
+                `;
+              }).join('')}
+            </tbody>
+          </table>
+        `;
+      } catch (e) {
+        container.innerHTML = `<p style="color: var(--rose); font-weight: 600;">${e.message}</p>`;
+      }
+    }
+
+    async function addService(contractId) {
+      const serviceId = Number(document.getElementById(`addSvc-${contractId}`).value);
+      const quantity = Number(document.getElementById(`addQty-${contractId}`).value);
+      const serviceDate = document.getElementById(`addDate-${contractId}`).value;
+      try {
+        await api(`/api/orders/${contractId}/services`, {
+          method: 'POST',
+          body: JSON.stringify({ serviceId, quantity, serviceDate, dueDate: serviceDate })
+        });
+        showBanner('Dodano usługę dodatkową do umowy.', true);
+        await loadOrders();
+      } catch (e) {
+        showBanner(e.message, false);
+      }
+    }
+
+    async function renameOrder(contractId, currentNumber) {
+      const next = prompt('Nowy numer umowy:', currentNumber);
+      if (!next || next === currentNumber) return;
+      try {
+        await api(`/api/orders/${contractId}/number`, {
+          method: 'PATCH',
+          body: JSON.stringify({ number: next })
+        });
+        showBanner(`Zmieniono numer umowy na ${next}.`, true);
+        await loadOrders();
+      } catch (e) {
+        showBanner(e.message, false);
+      }
+    }
+
+    async function cancelOrder(contractId) {
+      try {
+        await api(`/api/orders/${contractId}/cancel`, { method: 'POST' });
+        showBanner('Umowa została anulowana.', true);
+        await loadOrders();
+      } catch (e) {
+        showBanner(e.message, false);
+      }
+    }
+
+    async function loadAccounting() {
+      const container = document.getElementById('accountingContainer');
+      try {
+        const rows = await api('/api/accounting');
+        if (!rows.length) {
+          container.innerHTML = '<p class="muted">Brak umów do rozliczenia.</p>';
+          return;
+        }
+        container.innerHTML = rows.map(row => {
+          const s = row.summary;
+          const statusCls = s.paymentStatus === 'OPŁACONA' ? 'ok' : (s.paymentStatus === 'NIEOPŁACONA' ? 'cancelled' : 'warn');
+          return `
+            <div class="sub-box">
+              <div class="inline-actions" style="justify-content:space-between; margin-bottom:8px;">
+                <div>
+                  <strong class="mono">${s.contractNumber}</strong> — ${s.clientFullName}
+                  <span class="badge ${statusCls}">${s.paymentStatus}</span>
+                  ${s.cancelled ? '<span class="badge cancelled">ANULOWANA</span>' : ''}
+                </div>
+                <div class="muted">
+                  Wartość: <strong>${money(s.totalContractValue)}</strong> |
+                  Portfel: <strong>${money(s.walletUsed)}</strong> |
+                  Należność: <strong>${money(s.amountDueAfterWallet)}</strong> |
+                  Wpłacono: <strong>${money(s.paidAmount)}</strong> |
+                  Do zapłaty: <strong>${money(s.remainingToPay)}</strong>
+                </div>
+              </div>
+              <table>
+                <thead>
+                  <tr><th>ID należności</th><th>Termin</th><th>Kwota</th><th>Wpłacono</th><th>Pozostało</th><th>Status</th><th>Rejestracja wpłaty (Księgowość)</th></tr>
+                </thead>
+                <tbody>
+                  ${row.charges.map(ch => `
+                    <tr>
+                      <td class="mono">#${ch.id}</td>
+                      <td>${ch.dueDate}</td>
+                      <td>${money(ch.amount)}</td>
+                      <td>${money(ch.paidAmount)}</td>
+                      <td><strong>${money(ch.remainingAmount)}</strong></td>
+                      <td><span class="badge">${ch.status}</span></td>
+                      <td>
+                        <div class="inline-actions">
+                          <input id="payAmt-${ch.id}" type="number" step="0.01" min="0.01" value="${Number(ch.remainingAmount) > 0 ? ch.remainingAmount : '100.00'}" style="width:92px;" />
+                          <select id="payMethod-${ch.id}">
+                            <option value="TRANSFER">TRANSFER</option>
+                            <option value="CARD">CARD</option>
+                            <option value="CASH">CASH</option>
+                          </select>
+                          <button type="button" class="primary" onclick="recordPayment(${ch.id})">Zaksięguj</button>
+                        </div>
+                      </td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          `;
+        }).join('');
+      } catch (e) {
+        container.innerHTML = `<p style="color: var(--rose); font-weight: 600;">${e.message}</p>`;
+      }
+    }
+
+    async function recordPayment(chargeId) {
+      const amount = document.getElementById(`payAmt-${chargeId}`).value;
+      const method = document.getElementById(`payMethod-${chargeId}`).value;
+      try {
+        const res = await api(`/api/accounting/charges/${chargeId}/payments`, {
+          method: 'POST',
+          body: JSON.stringify({ amount: Number(amount), method })
+        });
+        showBanner(`Zaksięgowano wpłatę ${money(amount)} (${method}). Nowy status należności #${chargeId}: ${res.paymentStatus}.`, true);
+        await loadAccounting();
+      } catch (e) {
+        showBanner(e.message, false);
+      }
+    }
+
+    async function loadProvidersPanel() {
+      const sel = document.getElementById('providerSelector');
+      const container = document.getElementById('providerOrdersContainer');
+      if (!currentUser) {
+        sel.innerHTML = '';
+        container.innerHTML = '<p style="color: var(--rose); font-weight: 600;">[HTTP 401] No user is logged in</p>';
+        return;
+      }
+
+      if (!providers.length) {
+        await loadCatalog();
+      }
+
+      sel.innerHTML = '';
+      if (currentUser.providerId) {
+        const myBtn = document.createElement('button');
+        myBtn.type = 'button';
+        myBtn.className = 'primary';
+        myBtn.textContent = `Moje zamówienia (${currentUser.providerName})`;
+        myBtn.onclick = () => fetchMyProviderOrders();
+        sel.appendChild(myBtn);
+      }
+
+      providers.forEach(p => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = p.name;
+        btn.onclick = () => fetchProviderOrdersById(p.id, p.name);
+        sel.appendChild(btn);
+      });
+
+      if (currentUser.providerId) {
+        await fetchMyProviderOrders();
+      } else if (providers.length) {
+        await fetchProviderOrdersById(providers[0].id, providers[0].name);
+      }
+    }
+
+    async function fetchMyProviderOrders() {
+      const container = document.getElementById('providerOrdersContainer');
+      try {
+        const orders = await api('/api/providers/my/orders');
+        renderProviderTable(currentUser.providerName, orders);
+      } catch (e) {
+        container.innerHTML = `<p style="color: var(--rose); font-weight: 600;">${e.message}</p>`;
+      }
+    }
+
+    async function fetchProviderOrdersById(providerId, name) {
+      const container = document.getElementById('providerOrdersContainer');
+      try {
+        const orders = await api(`/api/providers/${providerId}/orders`);
+        renderProviderTable(name, orders);
+      } catch (e) {
+        showBanner(e.message, false);
+        container.innerHTML = `<p style="color: var(--rose); font-weight: 600;">${e.message}</p>`;
+      }
+    }
+
+    function renderProviderTable(providerName, orders) {
+      const container = document.getElementById('providerOrdersContainer');
+      if (!orders.length) {
+        container.innerHTML = `<h3>Dostawca: ${providerName}</h3><p class="muted">Brak zamówień dla tego dostawcy.</p>`;
+        return;
+      }
+      container.innerHTML = `
+        <h3>Dostawca: ${providerName} (${orders.length} zamówień)</h3>
+        <table>
+          <thead><tr><th>Kiedy (termin)</th><th>Co zamówił</th><th>Ilość</th><th>Kto (klient)</th><th>Umowa</th></tr></thead>
+          <tbody>
+            ${orders.map(o => `
+              <tr>
+                <td class="mono">${o.serviceDate || '—'}</td>
+                <td><strong>${o.serviceName}</strong></td>
+                <td>×${o.quantity} <span class="muted">(${o.pricingType})</span></td>
+                <td>${o.clientFullName}</td>
+                <td>
+                  <span class="mono">${o.contractNumber}</span>
+                  ${o.contractCancelled ? '<span class="badge cancelled">ANULOWANA</span>' : ''}
+                </td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      `;
+    }
+
+    async function runCsv(action) {
+      const resultBox = document.getElementById('csvResult');
+      try {
+        const data = await api(`/api/csv/${action}`, { method: 'POST' });
+        const verb = action === 'export' ? 'Wyeksportowano' : 'Zaimportowano';
+        showBanner(`${verb} ${data.totalRows} rekordów (${Object.keys(data.files).length} plików CSV).`, true);
+        resultBox.innerHTML = `
+          <p class="muted" style="margin-bottom:8px;">Katalog: <span class="mono">${data.directory}</span></p>
+          <table>
+            <thead><tr><th>Plik CSV</th><th>Liczba rekordów</th></tr></thead>
+            <tbody>
+              ${Object.entries(data.files).map(([f, count]) =>
+                `<tr><td class="mono">${f}</td><td>${count}</td></tr>`
+              ).join('')}
+            </tbody>
+          </table>
+        `;
+        if (action === 'import') {
+          await loadCatalog();
+        }
+      } catch (e) {
+        showBanner(e.message, false);
+        resultBox.innerHTML = `<p style="color: var(--rose); font-weight: 600;">${e.message}</p>`;
+      }
+    }
+
+    function activateTab(tabName) {
+      activeTab = tabName;
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tabName));
+      document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === 'panel-' + tabName));
+      refreshActiveTab();
+    }
+
+    async function refreshActiveTab() {
+      if (activeTab === 'orders') await loadOrders();
+      else if (activeTab === 'accounting') await loadAccounting();
+      else if (activeTab === 'providers') await loadProvidersPanel();
+    }
+
+    // Event bindings
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => { clearBanner(); activateTab(btn.dataset.tab); });
+    });
+
+    document.getElementById('newHoliday').addEventListener('change', renderHolidayOfferings);
+
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      try {
+        const res = await api('/api/auth/login', {
+          method: 'POST',
+          body: JSON.stringify({
+            username: document.getElementById('loginUser').value.trim(),
+            password: document.getElementById('loginPass').value
+          })
+        });
+        currentUser = res.user;
+        renderSession();
+        showBanner(`Zalogowano pomyślnie jako ${currentUser.username} (${currentUser.roleName}).`, true);
+        await refreshAfterAuthChange();
+      } catch (err) {
+        showBanner(err.message, false);
+      }
+    });
+
+    document.getElementById('logoutBtn').addEventListener('click', async () => {
+      await api('/api/auth/logout', { method: 'POST' });
+      currentUser = null;
+      renderSession();
+      showBanner('Wylogowano użytkownika.', true);
+      await refreshActiveTab();
+    });
+
+    document.getElementById('createOrderForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const participantIds = Array.from(document.querySelectorAll('#newParticipants input:checked'))
+        .map(cb => Number(cb.value));
+      const serviceOrders = Array.from(document.querySelectorAll('.offering-check:checked')).map(cb => {
+        const sid = Number(cb.value);
+        return {
+          serviceId: sid,
+          quantity: Number(document.querySelector(`.offering-qty[data-sid="${sid}"]`).value),
+          serviceDate: document.querySelector(`.offering-date[data-sid="${sid}"]`).value
+        };
+      });
+      try {
+        const created = await api('/api/orders', {
+          method: 'POST',
+          body: JSON.stringify({
+            number: document.getElementById('newNumber').value.trim(),
+            clientId: Number(document.getElementById('newClient').value),
+            holidayId: Number(document.getElementById('newHoliday').value),
+            participantIds,
+            serviceOrders,
+            dueDate: document.getElementById('newDueDate').value
+          })
+        });
+        showBanner(`Utworzono umowę ${created.contractNumber} na kwotę ${money(created.totalAmount)}.`, true);
+        document.getElementById('newNumber').value = '';
+        await loadOrders();
+      } catch (err) {
+        showBanner(err.message, false);
+      }
+    });
+
+    (async function init() {
+      const me = await api('/api/auth/me');
+      currentUser = me.authenticated ? me.user : null;
+      await loadUsersSwitcher();
+      if (!currentUser) {
+        await switchUser('biuro');
+      } else {
+        await loadCatalog();
+        await refreshActiveTab();
+      }
+    })();
+  </script>
+</body>
+</html>

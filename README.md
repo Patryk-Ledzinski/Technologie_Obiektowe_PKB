@@ -296,9 +296,18 @@ services as the system itself; permission checks apply to everything that goes t
   accounting reads the same numbers (`AccountingPresentationService`), and the integration test
   checks that both views agree.
 
+## Web Dashboard (`pl.edu.agh.pkb.web` + `static/index.html`)
+
+Running `./gradlew bootRun` starts a lightweight web interface at `http://localhost:8080`:
+
+* `AuthController` (`/api/auth/*`) — login with password, quick user switching (`biuro`, `ksiegowosc`, `hotel`, `restauracja`, `lokalne`, `admin`), session state, and logout.
+* `OrderApiController` (`/api/orders`, `/api/accounting`, `/api/providers`, `/api/catalog`, `/api/csv/*`) — thin REST layer delegating to `SecuredOrderService` and `AuthorizationService`.
+* `ApiExceptionHandler` — maps `NotAuthenticatedException` → `401`, `AccessDeniedException` → `403`, `NoSuchElementException` → `404`, validation/CSV errors → `400`.
+* `src/main/resources/static/index.html` — single-page dashboard with role switcher, contracts management, accounting & payment registration, provider order reports, and CSV export/import.
+
 ## Tests
 
-`./gradlew test` — 81 tests (57 unit, 24 integration), all passing.
+`./gradlew test` — 86 tests (57 unit, 29 integration), all passing.
 
 | Group | Classes |
 |---|---|
@@ -306,7 +315,7 @@ services as the system itself; permission checks apply to everything that goes t
 | Unit — services | `ContractServiceTest`, `HolidayServiceTest`, `OfferedServiceServiceTest`, `PersonServiceTest`, `TravelAgencyServiceTest` |
 | Unit — CSV / presentation | `CsvCodecTest`, `CsvTransferSummaryTest`, `ContractPresentationServiceTest` |
 | Unit — security | `PasswordHasherTest`, `AuthorizationServiceTest` |
-| Integration (`@SpringBootTest`, in-memory H2) | `RolesAndPermissionsIntegrationTest` (login, switching, office/accounting/provider/admin rules), `OrderLifecycleIntegrationTest` (M1 sample contract, cruise wallet, dynamic packaging, payments, cancellation, provider isolation), `CsvRoundTripIntegrationTest` (export -> import, accounts survive, corrupted file leaves the DB untouched) |
+| Integration (`@SpringBootTest`, in-memory H2) | `RolesAndPermissionsIntegrationTest` (login, switching, office/accounting/provider/admin rules), `OrderLifecycleIntegrationTest` (M1 sample contract, cruise wallet, dynamic packaging, payments, cancellation, provider isolation), `CsvRoundTripIntegrationTest` (export -> import, accounts survive, corrupted file leaves the DB untouched), `WebApiIntegrationTest` (REST API & dashboard HTTP 200/401/403 verification) |
 
 The integration tests found one defect that is fixed: `ContractService.addService` passed the
 *transient* item to `WalletService` after `saveAndFlush` merged it, so adding a wallet-paid
