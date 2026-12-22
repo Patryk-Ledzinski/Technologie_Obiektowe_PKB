@@ -27,6 +27,8 @@ import pl.edu.agh.pkb.repository.OfferedServiceRepository;
 import pl.edu.agh.pkb.repository.PaymentRepository;
 import pl.edu.agh.pkb.repository.PersonRepository;
 import pl.edu.agh.pkb.repository.ServiceProviderRepository;
+import pl.edu.agh.pkb.repository.UserRepository;
+import pl.edu.agh.pkb.model.auth.User;
 import pl.edu.agh.pkb.repository.TravelAgencyRepository;
 import pl.edu.agh.pkb.repository.WalletTransactionRepository;
 
@@ -41,6 +43,7 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 /**
  * Exports all domain database tables to CSV files and restores a full database
@@ -60,6 +63,7 @@ public class DatabaseCsvService implements DatabaseCsvExporter, DatabaseCsvImpor
     private final WalletTransactionRepository walletTransactionRepository;
     private final ChargeRepository chargeRepository;
     private final PaymentRepository paymentRepository;
+    private final UserRepository userRepository;
     private final EntityManager entityManager;
 
     public DatabaseCsvService(
@@ -74,6 +78,7 @@ public class DatabaseCsvService implements DatabaseCsvExporter, DatabaseCsvImpor
             WalletTransactionRepository walletTransactionRepository,
             ChargeRepository chargeRepository,
             PaymentRepository paymentRepository,
+            UserRepository userRepository,
             EntityManager entityManager) {
         this.travelAgencyRepository = travelAgencyRepository;
         this.personRepository = personRepository;
@@ -86,6 +91,7 @@ public class DatabaseCsvService implements DatabaseCsvExporter, DatabaseCsvImpor
         this.walletTransactionRepository = walletTransactionRepository;
         this.chargeRepository = chargeRepository;
         this.paymentRepository = paymentRepository;
+        this.userRepository = userRepository;
         this.entityManager = entityManager;
     }
 
@@ -322,7 +328,10 @@ public class DatabaseCsvService implements DatabaseCsvExporter, DatabaseCsvImpor
                 agencyRows, personRows, providerRows, holidayRows, serviceRows, offeringRows,
                 contractRows, participantRows, itemRows, walletRows, txRows, chargeRows, paymentRows);
 
-        // Phase 2: Clear existing tables in FK-safe order.
+        // Phase 2: Clear existing tables in FK-safe order. Provider accounts (app_user)
+        // reference service_provider, so the link is detached first and restored by
+        // provider name after the import (accounts and roles are not part of the CSV snapshot).
+        Map<String, String> providerNameByUsername = detachProviderUsers();
         clearDatabase();
 
         // Phase 3: Persist records in FK dependency order with CSV-ID -> DB-entity remapping.
@@ -446,6 +455,8 @@ public class DatabaseCsvService implements DatabaseCsvExporter, DatabaseCsvImpor
         }
         entityManager.flush();
 
+        reattachProviderUsers(providerNameByUsername);
+
         Map<String, Integer> counts = new LinkedHashMap<>();
         counts.put(CsvFileNames.TRAVEL_AGENCIES, agencyRows.size());
         counts.put(CsvFileNames.PEOPLE, personRows.size());
@@ -462,6 +473,31 @@ public class DatabaseCsvService implements DatabaseCsvExporter, DatabaseCsvImpor
         counts.put(CsvFileNames.PAYMENTS, paymentRows.size());
 
         return new CsvTransferSummary(directory, counts);
+    }
+
+    private Map<String, String> detachProviderUsers() {
+        Map<String, String> providerNameByUsername = new LinkedHashMap<>();
+        for (User user : userRepository.findAll()) {
+            if (user.getProvider() != null) {
+                providerNameByUsername.put(user.getUsername(), user.getProvider().getName());
+                user.setProvider(null);
+                userRepository.save(user);
+            }
+        }
+        entityManager.flush();
+        return providerNameByUsername;
+    }
+
+    private void reattachProviderUsers(Map<String, String> providerNameByUsername) {
+        providerNameByUsername.forEach((username, providerName) -> {
+            Optional<User> user = userRepository.findByUsername(username);
+            Optional<ServiceProvider> provider = serviceProviderRepository.findByNameIgnoreCase(providerName);
+            if (user.isPresent() && provider.isPresent()) {
+                user.get().setProvider(provider.get());
+                userRepository.save(user.get());
+            }
+        });
+        entityManager.flush();
     }
 
     private void clearDatabase() {

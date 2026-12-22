@@ -219,3 +219,103 @@ NT-2027-001 ──adds──> 3 × Boat trip
 NT-2027-001 ──is billed through──> 3,000.00 deposit + 6,450.00 final charge
 3,000.00 deposit ──has payment──> 1,500.00 by card
 ```
+
+
+
+---
+
+# M2 — Extended model, roles and integration
+
+M2 extends the M1 application; everything from M1 keeps working (the original sample
+contract `NT-2027-001` is still verified by the integration tests).
+
+## What M2 added to the model
+
+| Area | Classes | Purpose |
+|---|---|---|
+| Holiday forms | `HolidayType` (`ALL_INCLUSIVE`, `CRUISE`, `DYNAMIC`, `OTHER`) | `Holiday` now has a type, start date, place, **price per person** and an optional `walletLimitPerPerson` (replaces M1 `basePrice`/`maxParticipants`). |
+| Service rules | `OfferingType` (`INCLUDED`, `OPTIONAL_PAID`, `SELECTABLE`) | Replaces the M1 flag `includedInPrice` on `HolidayOffering`: included in the price / paid extra / chosen by the client (dynamic packaging). |
+| Providers | `ServiceProvider` | Every `OfferedService` has an external provider (airline, hotel/ship, restaurant, SPA, local companies, ...). |
+| Extra services | `ContractItem.serviceDate`, `ServiceOrder` | A client orders extra services with a quantity and a date; the unit price is a snapshot. |
+| Passenger wallet | `ContractWallet`, `WalletTransaction`, `WalletService` | Cruise-style wallet: `OPTIONAL_PAID` services are paid from the wallet first, the rest becomes a `Charge`. |
+| Accounting | `AccountingService`, `PaymentStatus` | Registering payments, paid/remaining amount, `UNPAID` / `PARTIALLY_PAID` / `PAID`. |
+| Security data | `Role`, `User`, `Permission` | Roles with permission sets, user accounts (optionally bound to a provider). |
+
+## Roles and permissions (`pl.edu.agh.pkb.security`)
+
+| Role (seeded) | Permissions | Can do |
+|---|---|---|
+| `OFFICE` (user `biuro`) | `VIEW_ALL_ORDERS`, `EDIT_ALL_ORDERS` | See and edit all orders: create, add a service, rename, cancel. May also read any provider's report. |
+| `ACCOUNTING` (user `ksiegowosc`) | `VIEW_ALL_ORDERS`, `MANAGE_PAYMENTS` | See all orders and the accounting view, register payments. **Cannot edit orders.** |
+| `PROVIDER` (users `hotel`, `restauracja`, `lokalne`) | `VIEW_PROVIDER_ORDERS` | Sees only the simple "who - what - for when" list of orders for **its own** provider. Sees no other provider, no client/financial data. |
+| `ADMIN` (user `admin`) | `ADMIN_FULL_ACCESS` | Implies every permission. |
+
+All seeded accounts use the demo password `demo123`.
+
+> Design decision: the M2 slides say accounting "sees all orders". Registering payments
+> is accounting's job, so it got an extra permission `MANAGE_PAYMENTS` (office does not
+> have it). Editing orders stays exclusive to the office.
+
+### How it works
+
+```text
+caller ──> SecuredOrderService ──> AuthorizationService ──> CurrentUserContext
+              (permission check)        (require/has)          (who is logged in)
+                     │
+                     └─> ContractService / AccountingService / *PresentationService / ProviderReportService
+                         (existing business logic, unaware of roles)
+```
+
+* `AuthService` — `login(username, password)` verifies a PBKDF2-HMAC-SHA256 hash
+  (`PasswordHasher`, random salt); `switchUser(username)` changes the active user without
+  a password (the "user switching" option from the M2 specification); `logout()`.
+* `CurrentUserContext` — application-wide holder of an immutable `AuthenticatedUser`
+  snapshot (id, role, permissions, provider). A snapshot avoids lazy-loading problems.
+* `AuthorizationService` — `require(permission)` throws `NotAuthenticatedException`
+  (nobody logged in) or `AccessDeniedException` (permission missing). `ADMIN_FULL_ACCESS` implies all.
+* `SecuredOrderService` — the only permission-checked entry point to orders:
+  `viewAllOrders`, `viewOrder`, `viewAccountingSummaries`, `createOrder`, `addServiceToOrder`,
+  `changeOrderNumber`, `cancelOrder`, `recordPayment`, `viewMyProviderOrders`, `viewProviderOrders`.
+* `SecuritySeedRunner` (`@Order(2)`) — creates roles and demo accounts if there are none;
+  `RoleSwitchingDemoRunner` (`@Order(4)`) prints a read-only demonstration of who may do what
+  (`pkb.security.demo.enabled=false` disables it).
+
+The startup runners (`SampleDataConfiguration`, `CsvAndPresentationRunner`) work directly on the
+services as the system itself; permission checks apply to everything that goes through `SecuredOrderService`.
+
+## Integration of the modules
+
+* **CSV + accounts (13 CSV files).** M2 expands the CSV snapshot from 10 to **13 files** by adding `service_providers.csv`, `contract_wallets.csv`, and `wallet_transactions.csv` (and extending headers for `holidays.csv`, `offered_services.csv`, `holiday_offerings.csv`, `contracts.csv`, and `contract_items.csv`). Roles and users are not part of the CSV snapshot. A CSV import deletes
+  and recreates providers, so `DatabaseCsvService` detaches provider accounts before the import
+  and re-links them **by provider name** afterwards. Provider ids change during an import,
+  therefore a logged-in provider must log in again after an import.
+* **Presentation + permissions.** M2 adds `AccountingPresentationService` (`AccountingSummaryView`) and `ProviderReportService` (`ProviderOrderView`) alongside the extended `ContractPresentationService`. Views (`ContractSummaryView`, `AccountingSummaryView`,
+  `ProviderOrderView`) are immutable records, so what a role may see is decided by which view
+  `SecuredOrderService` hands out: a provider only ever gets `ProviderOrderView`.
+* **Wallet + accounting.** The charge created for a contract is `total price - wallet used`;
+  accounting reads the same numbers (`AccountingPresentationService`), and the integration test
+  checks that both views agree.
+
+## Tests
+
+`./gradlew test` — 81 tests (57 unit, 24 integration), all passing.
+
+| Group | Classes |
+|---|---|
+| Unit — model | `ContractTest`, `ContractItemTest`, `ChargeTest`, `PaymentTest`, `HolidayOfferingTest`, `HolidayOfferingIdTest` |
+| Unit — services | `ContractServiceTest`, `HolidayServiceTest`, `OfferedServiceServiceTest`, `PersonServiceTest`, `TravelAgencyServiceTest` |
+| Unit — CSV / presentation | `CsvCodecTest`, `CsvTransferSummaryTest`, `ContractPresentationServiceTest` |
+| Unit — security | `PasswordHasherTest`, `AuthorizationServiceTest` |
+| Integration (`@SpringBootTest`, in-memory H2) | `RolesAndPermissionsIntegrationTest` (login, switching, office/accounting/provider/admin rules), `OrderLifecycleIntegrationTest` (M1 sample contract, cruise wallet, dynamic packaging, payments, cancellation, provider isolation), `CsvRoundTripIntegrationTest` (export -> import, accounts survive, corrupted file leaves the DB untouched) |
+
+The integration tests found one defect that is fixed: `ContractService.addService` passed the
+*transient* item to `WalletService` after `saveAndFlush` merged it, so adding a wallet-paid
+service to an existing contract failed with `TransientPropertyValueException`.
+
+## Running
+
+```bash
+./gradlew bootRun                                   # sample data + roles demo + CSV export to ./exports
+./gradlew bootRun --args="--pkb.csv.import-dir=exports"   # restore a snapshot first
+./gradlew test
+```

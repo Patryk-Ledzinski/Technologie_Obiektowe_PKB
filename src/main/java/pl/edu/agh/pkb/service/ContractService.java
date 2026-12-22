@@ -159,10 +159,14 @@ public class ContractService {
 
         Contract savedContract = contractRepository.saveAndFlush(contract);
 
-        BigDecimal walletUsed = walletService.applyToItem(
-                item, offering.getOfferingType());
+        // saveAndFlush merges the new item, so the wallet must work on the persisted copy
+        // (the last element of the list), not on the transient instance created above.
+        ContractItem savedItem = savedContract.getItems().get(savedContract.getItems().size() - 1);
 
-        BigDecimal additionalAmount = item.getTotalPrice()
+        BigDecimal walletUsed = walletService.applyToItem(
+                savedItem, offering.getOfferingType());
+
+        BigDecimal additionalAmount = savedItem.getTotalPrice()
                 .subtract(walletUsed);
 
         if (additionalAmount.signum() > 0) {
